@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+
+references/downloads/
+examples/real_school_form/*.docx
+examples/real_school_form/*.pdf
+examples/real_school_form/*.png
+
+# Generated demonstration outputs (synthetic inputs remain test fixtures)
+examples/school_event/formatted*
+examples/school_event/*.pdf
+examples/school_event/*.png

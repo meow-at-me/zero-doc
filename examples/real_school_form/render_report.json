@@ -1,0 +1,18 @@
+{
+  "renderer": "Microsoft Word",
+  "version": "16.0",
+  "files": {
+    "reference": {
+      "pages": 4,
+      "text_characters": 706
+    },
+    "original": {
+      "pages": 1,
+      "text_characters": 349
+    },
+    "formatted": {
+      "pages": 5,
+      "text_characters": 989
+    }
+  }
+}

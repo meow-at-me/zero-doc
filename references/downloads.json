@@ -1,0 +1,23 @@
+[
+  {
+    "file": "nhis_report_form.docx",
+    "url": "https://gb.mofa.go.kr/gb-ko/brd/m_8383/down.do?brd_id=9671&seq=1346764&data_tp=A&file_seq=1",
+    "sha256": "65d11b7a6be3959def8e87504f0e4c454791854d87a31e5ec62d3803fc26eb51",
+    "bytes": 20980,
+    "status": "downloaded"
+  },
+  {
+    "file": "jbe_field_trip_forms.hwpx",
+    "url": "https://www.jbe.go.kr/board/download.jbe?boardId=BBS_0000083&command=update&dataSid=1012842&fileSid=692635&menuCd=DOM_000000106001001000&paging=ok&startPage=1",
+    "sha256": "0876efc5470d448abcc244cafca80c3bc34e9c854bd5dca9547bb258d57e9aab",
+    "bytes": 2173860,
+    "status": "downloaded"
+  },
+  {
+    "file": "mois_admin_guide.hwpx",
+    "url": "https://www.mois.go.kr/cmm/fms/FileDown.do?atchFileId=FILE_00141723RKL5RWf&fileSn=1",
+    "sha256": "c6dd7e847a99f219681afc5a29c80a9665c04df9cda4d820a3350d739664fdf6",
+    "bytes": 13639865,
+    "status": "downloaded"
+  }
+]

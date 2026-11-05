@@ -1,0 +1,100 @@
+{
+  "status": "needs_review",
+  "source_sha256": "696484cc51f8b4e63f1dbef7264b578bd7f612d44581b56fcb891f3cb98b13d9",
+  "template_sha256": "876209d76cff2be509c3c842b6d289f20d559e45c06f7708b98296a48d273c78",
+  "mappings": [
+    {
+      "source_node_id": "p-0001",
+      "template_node_id": "p-0003",
+      "slot_index": 0
+    },
+    {
+      "source_node_id": "p-0002",
+      "template_node_id": "p-0005",
+      "slot_index": 0
+    },
+    {
+      "source_node_id": "p-0003",
+      "template_node_id": "p-0007",
+      "slot_index": 0
+    },
+    {
+      "source_node_id": "p-0004",
+      "template_node_id": "p-0009",
+      "slot_index": 0
+    },
+    {
+      "source_node_id": "p-0005",
+      "template_node_id": "p-0011",
+      "slot_index": 0
+    },
+    {
+      "source_node_id": "p-0006",
+      "template_node_id": "p-0013",
+      "slot_index": 0
+    },
+    {
+      "source_node_id": "p-0007",
+      "template_node_id": "p-0017",
+      "slot_index": 0
+    },
+    {
+      "source_node_id": "p-0008",
+      "template_node_id": "p-0023",
+      "slot_index": 0
+    },
+    {
+      "source_node_id": "p-0009",
+      "template_node_id": "p-0026",
+      "slot_index": 0
+    },
+    {
+      "source_node_id": "p-0010",
+      "template_node_id": "p-0032",
+      "slot_index": 0
+    },
+    {
+      "source_node_id": "p-0011",
+      "template_node_id": "p-0034",
+      "slot_index": 0
+    },
+    {
+      "source_node_id": "p-0012",
+      "template_node_id": "p-0036",
+      "slot_index": 0
+    },
+    {
+      "source_node_id": "p-0013",
+      "template_node_id": "p-0038",
+      "slot_index": 0
+    }
+  ],
+  "checks": {
+    "source_text_coverage": "pass",
+    "template_unchanged_parts": "pass",
+    "layout": "not_checked",
+    "application_reopen": "not_checked",
+    "exact_planned_package": "pass"
+  },
+  "warnings": [
+    "서식은 양식 슬롯에서 상속합니다. 원문의 강조 등 run 서식은 이동하지 않습니다.",
+    "고정 항목은 보존하며 양식 예시 문구는 명시적으로 매핑한 슬롯만 교체합니다."
+  ],
+  "table_layout": [
+    {
+      "table_index": 0,
+      "op": "inline_table"
+    },
+    {
+      "table_index": 1,
+      "op": "inline_table"
+    }
+  ],
+  "needs_input": [
+    "p-0050",
+    "p-0058",
+    "p-0066",
+    "p-0074"
+  ],
+  "output_sha256": "fa2465c3be8b0d3b95fd2c5928eccf7141f5fc5b3df9fd500eeb4a8db6260243"
+}

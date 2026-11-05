@@ -1,0 +1,74 @@
+{
+  "schema_version": "1",
+  "source_sha256": "34d535e566d9cef8f0174c8f8c94e088410c78d92d6dc4c361c25113c026a2cb",
+  "template_sha256": "311dfdc5bc0c15b99305aeae6ee8fa0fb39e08c3e140d6e97fb6c6eb44cefce0",
+  "protected_node_ids": [
+    "p-0002",
+    "p-0003",
+    "p-0004",
+    "p-0005",
+    "p-0006",
+    "p-0007",
+    "p-0008",
+    "p-0010",
+    "p-0012",
+    "p-0014",
+    "p-0016",
+    "p-0018"
+  ],
+  "slots": [
+    {
+      "target_id": "p-0001",
+      "expected_text": "{{제목}}",
+      "source_node_ids": [
+        "p-0001"
+      ]
+    },
+    {
+      "target_id": "p-0009",
+      "expected_text": "{{목적}}",
+      "source_node_ids": [
+        "p-0002"
+      ]
+    },
+    {
+      "target_id": "p-0011",
+      "expected_text": "{{일시대상}}",
+      "source_node_ids": [
+        "p-0003",
+        "p-0004"
+      ]
+    },
+    {
+      "target_id": "p-0013",
+      "expected_text": "{{운영}}",
+      "source_node_ids": [
+        "p-0005"
+      ]
+    },
+    {
+      "target_id": "p-0015",
+      "expected_text": "{{일정}}",
+      "source_node_ids": [
+        "p-0006",
+        "p-0007",
+        "p-0008"
+      ]
+    },
+    {
+      "target_id": "p-0017",
+      "expected_text": "{{예산}}",
+      "source_node_ids": [
+        "p-0009",
+        "p-0010"
+      ]
+    },
+    {
+      "target_id": "p-0019",
+      "expected_text": "{{안전}}",
+      "source_node_ids": [
+        "p-0011"
+      ]
+    }
+  ]
+}
