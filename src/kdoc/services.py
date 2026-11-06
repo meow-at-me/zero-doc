@@ -10,6 +10,15 @@ from .models import Plan
 W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 HP = "http://www.hancom.co.kr/hwpml/2011/paragraph"
 
+def inspected_text(t):
+    """Include inline HWPX whitespace and tails without descending into other paragraphs."""
+    result = t.text or ''
+    for child in t:
+        name = E.QName(child).localname
+        result += {'fwSpace': '\u3000', 'nbSpace': '\u00a0', 'tab': '\t', 'lineBreak': '\n'}.get(name, ''.join(child.itertext()))
+        result += child.tail or ''
+    return result
+
 class KdocError(Exception):
     def __init__(self, code, message, exit_code=4):
         self.code, self.message, self.exit_code = code, message, exit_code
@@ -54,7 +63,9 @@ class Package:
         for part in parts:
             for p in self.roots[part].iter('{'+self.ns+'}p'):
                 ident = f'p-{len(self.nodes)+1:04d}'
-                ts = list(p.iter('{'+self.ns+'}t'))
+                # A table-containing paragraph must not repeat all cell text.
+                ts = [t for t in p.iter('{'+self.ns+'}t')
+                      if next(t.iterancestors('{'+self.ns+'}p'), None) is p]
                 allowed = {('p','r','t','pPr','rPr')[i] for i in range(5)} if self.kind == 'docx' else {'p','run','t'}
                 simple = len(ts) == 1 and not len(ts[0]) and all(isinstance(e.tag,str) and E.QName(e).namespace == self.ns and E.QName(e).localname in allowed for e in p.iter())
                 simple &= p.getparent() is not None and E.QName(p.getparent()).localname in ('body','sec')
@@ -63,7 +74,7 @@ class Package:
     def inspect(self):
         return {'source_sha256': sha(self.path), 'format': self.kind, 'edit_blocked': self.blocked,
                 'warnings': ['의미·페이지·실제 프로그램 재열기·전체 참조 무결성 미검사', 'HWPX 편집 후 Preview 캐시는 갱신되지 않습니다.'],
-                'nodes': [{'id': k, 'locator': part+':'+p.getroottree().getpath(p), 'text': ''.join(t.text or '' for t in ts), 'editable': bool(simple and not self.blocked)} for k,(part,p,ts,simple) in self.nodes.items()]}
+                'nodes': [{'id': k, 'locator': part+':'+p.getroottree().getpath(p), 'text': ''.join(inspected_text(t) for t in ts), 'editable': bool(simple and not self.blocked)} for k,(part,p,ts,simple) in self.nodes.items()]}
 
 def apply(source, plan, output=None, dry_run=False):
     plan = Plan.model_validate(plan)

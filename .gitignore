@@ -12,3 +12,14 @@ examples/real_school_form/*.png
 examples/school_event/formatted*
 examples/school_event/*.pdf
 examples/school_event/*.png
+
+# Government reference derivatives: local QA only, no redistribution permission assumed.
+examples/government_form/*.docx
+examples/government_form/*.hwpx
+examples/government_form/*.pdf
+examples/government_form/*.png
+examples/government_form/plan_roundtrip_plan.json
+examples/grant_application/*.docx
+examples/grant_application/*.hwpx
+examples/grant_application/*.pdf
+examples/grant_application/*.png

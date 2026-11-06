@@ -64,3 +64,14 @@ kdoc validate-template examples/real_school_form/original.docx result.docx --tem
 `table_layout`에서 지정한 표의 부동 배치 해제·행 최소 높이·표 앞 쪽나눔을 적용할 수 있습니다. 보호 문단의 XML은 유지하지만 상위 표 레이아웃은 이 명시적 계획에 따라 바뀝니다. 기관이 표의 높이까지 고정한 경우 해당 옵션을 사용하지 않아야 합니다. 빈 필수 항목은 계획의 required_node_ids로 지정합니다.
 
 이 추가 기능은 DOCX 한정입니다. HWPX/HWP는 서식 입력 미지원. CLI renderer는 미구현이고 이번 실제 Word 검증은 Windows용 scripts/render_final_demo.py에서 수행했습니다. 개발용 fixture 생성은 python-docx, 렌더링은 pywin32·PyMuPDF가 필요하며 엔진 runtime 의존성에는 포함하지 않았습니다. PyMuPDF는 배포 시 별도 라이선스 검토가 필요합니다.
+# 실제 공공기관 HWPX 양식 입력 추가
+
+`fill-template`에서 단순 DOCX 원문을 HWPX 문단/표 셀에 매핑할 수 있습니다.
+혼합 서식 문단은 `run_texts`로 각 구간의 문구를 지정하며, 합친 문구는 원문과
+완전히 같아야 합니다. 글꼴·강조·표 구조를 보존하고 서식 자체를 새로 만들지 않습니다.
+
+경기지방중소벤처기업청 실제 추진계획 및 붙임 신청서로 테스트했습니다.
+입력 원문, 결과, 기준 서식 경로와 발견·수정한 문제는
+[검토 기록](examples/government_form/REVIEW.md)에 있습니다.
+신청서 가상 입력 16문단과 추진계획 동일 내용 65문단의 보존 시험을 구분합니다.
+범용 자동 재구성·배치 검증 기능은 아직 아닙니다.

@@ -1,0 +1,227 @@
+{
+  "status": "needs_review",
+  "source_sha256": "a4f6f4c9032475ab82e7b8ee011ea0cae8f5431460599af7e0f01f53d58c32f1",
+  "template_sha256": "a2ac3eec312bafa8d7c48bf3ada22cf198beb44f603d6dd379321c9ef7e71253",
+  "mappings": [
+    {
+      "source_node_id": "p-0001",
+      "template_node_id": "p-0100",
+      "result_node_id": "p-0100"
+    },
+    {
+      "source_node_id": "p-0002",
+      "template_node_id": "p-0102",
+      "result_node_id": "p-0102"
+    },
+    {
+      "source_node_id": "p-0003",
+      "template_node_id": "p-0104",
+      "result_node_id": "p-0104"
+    },
+    {
+      "source_node_id": "p-0004",
+      "template_node_id": "p-0107",
+      "result_node_id": "p-0107"
+    },
+    {
+      "source_node_id": "p-0005",
+      "template_node_id": "p-0110",
+      "result_node_id": "p-0110"
+    },
+    {
+      "source_node_id": "p-0006",
+      "template_node_id": "p-0113",
+      "result_node_id": "p-0113"
+    },
+    {
+      "source_node_id": "p-0007",
+      "template_node_id": "p-0121",
+      "result_node_id": "p-0121"
+    },
+    {
+      "source_node_id": "p-0008",
+      "template_node_id": "p-0123",
+      "result_node_id": "p-0123"
+    },
+    {
+      "source_node_id": "p-0009",
+      "template_node_id": "p-0124",
+      "result_node_id": "p-0124"
+    },
+    {
+      "source_node_id": "p-0010",
+      "template_node_id": "p-0125",
+      "result_node_id": "p-0125"
+    },
+    {
+      "source_node_id": "p-0011",
+      "template_node_id": "p-0127",
+      "result_node_id": "p-0127"
+    },
+    {
+      "source_node_id": "p-0012",
+      "template_node_id": "p-0129",
+      "result_node_id": "p-0129"
+    },
+    {
+      "source_node_id": "p-0013",
+      "template_node_id": "p-0130",
+      "result_node_id": "p-0130"
+    },
+    {
+      "source_node_id": "p-0014",
+      "template_node_id": "p-0137",
+      "result_node_id": "p-0137"
+    },
+    {
+      "source_node_id": "p-0015",
+      "template_node_id": "p-0139",
+      "result_node_id": "p-0139"
+    },
+    {
+      "source_node_id": "p-0016",
+      "template_node_id": "p-0140",
+      "result_node_id": "p-0140"
+    }
+  ],
+  "changed_parts": [
+    "Contents/section0.xml"
+  ],
+  "checks": {
+    "source_text_coverage": "pass",
+    "template_unchanged_parts": "pass",
+    "meaning": "not_checked",
+    "layout": "warning",
+    "application_reopen": "pass",
+    "references": "not_checked",
+    "exact_planned_package": "pass",
+    "sample_visual_review": "pass",
+    "unchanged_guidance_pages": "pass"
+  },
+  "needs_input": [],
+  "warnings": [
+    "매핑하지 않은 기준 서식 문구는 그대로 유지됩니다. 예시 문구가 남는지 검토하세요.",
+    "Preview 캐시는 원본 상태입니다. 변경 문단의 줄 배치는 한글에서 재계산해야 합니다."
+  ],
+  "retained_template_text_nodes": [
+    "p-0002",
+    "p-0004",
+    "p-0006",
+    "p-0008",
+    "p-0010",
+    "p-0012",
+    "p-0014",
+    "p-0016",
+    "p-0018",
+    "p-0020",
+    "p-0022",
+    "p-0024",
+    "p-0026",
+    "p-0028",
+    "p-0029",
+    "p-0031",
+    "p-0033",
+    "p-0035",
+    "p-0037",
+    "p-0039",
+    "p-0040",
+    "p-0041",
+    "p-0042",
+    "p-0043",
+    "p-0044",
+    "p-0045",
+    "p-0046",
+    "p-0047",
+    "p-0048",
+    "p-0049",
+    "p-0050",
+    "p-0051",
+    "p-0052",
+    "p-0053",
+    "p-0054",
+    "p-0055",
+    "p-0056",
+    "p-0057",
+    "p-0058",
+    "p-0059",
+    "p-0060",
+    "p-0061",
+    "p-0063",
+    "p-0065",
+    "p-0067",
+    "p-0069",
+    "p-0070",
+    "p-0071",
+    "p-0072",
+    "p-0073",
+    "p-0074",
+    "p-0075",
+    "p-0076",
+    "p-0077",
+    "p-0078",
+    "p-0079",
+    "p-0080",
+    "p-0081",
+    "p-0082",
+    "p-0083",
+    "p-0084",
+    "p-0085",
+    "p-0087",
+    "p-0089",
+    "p-0091",
+    "p-0093",
+    "p-0095",
+    "p-0098",
+    "p-0099",
+    "p-0101",
+    "p-0103",
+    "p-0105",
+    "p-0106",
+    "p-0108",
+    "p-0109",
+    "p-0111",
+    "p-0112",
+    "p-0114",
+    "p-0115",
+    "p-0117",
+    "p-0118",
+    "p-0120",
+    "p-0122",
+    "p-0126",
+    "p-0128",
+    "p-0131",
+    "p-0132",
+    "p-0134",
+    "p-0143"
+  ],
+  "output_sha256": "970b4a331c0bafba147b1fa3b92693e9a24b2d1907fdd6dd6873593fbc2aaed8",
+  "renderer": {
+    "renderer": "Hancom Hwp automation",
+    "files": {
+      "reference": {
+        "pages": 3,
+        "application_reopen": "pass",
+        "render_copy_print_method": 0
+      },
+      "application_result": {
+        "pages": 3,
+        "application_reopen": "pass",
+        "render_copy_print_method": 0
+      },
+      "plan_roundtrip_result": {
+        "pages": 3,
+        "application_reopen": "pass",
+        "render_copy_print_method": 0
+      }
+    },
+    "version": "13, 0, 0, 564"
+  },
+  "review_scope": "Three rendered pages viewed. No visible clipping or overlap found in this sample; not an automated general layout check.",
+  "font_environment": "not_checked: renderer font substitutions not audited",
+  "render_warning": "PrintMethod=4 in source; rendering copy normalized to 0. Delivered HWPX retains original setting.",
+  "pdf_sha256": "dc855fc49633f074cd2075ba6e7807b763eb372c5f1ccfcf2e3d13a0d5d1d32f",
+  "tests": {
+    "unittest_tests": 22,
+    "result": "pass"
+  }
+}

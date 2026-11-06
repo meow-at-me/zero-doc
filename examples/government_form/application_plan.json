@@ -1,0 +1,184 @@
+{
+  "schema_version": "1",
+  "source_sha256": "a4f6f4c9032475ab82e7b8ee011ea0cae8f5431460599af7e0f01f53d58c32f1",
+  "template_sha256": "a2ac3eec312bafa8d7c48bf3ada22cf198beb44f603d6dd379321c9ef7e71253",
+  "slots": [
+    {
+      "target_id": "p-0100",
+      "expected_text": "",
+      "source_node_ids": [
+        "p-0001"
+      ],
+      "run_texts": [
+        "가상상생연구소(테스트)"
+      ]
+    },
+    {
+      "target_id": "p-0102",
+      "expected_text": "",
+      "source_node_ids": [
+        "p-0002"
+      ],
+      "run_texts": [
+        "가상대표"
+      ]
+    },
+    {
+      "target_id": "p-0104",
+      "expected_text": "",
+      "source_node_ids": [
+        "p-0003"
+      ],
+      "run_texts": [
+        "경기도 가상시 예시로 10 (가상 주소)"
+      ]
+    },
+    {
+      "target_id": "p-0107",
+      "expected_text": "",
+      "source_node_ids": [
+        "p-0004"
+      ],
+      "run_texts": [
+        "가상담당 / 연구원"
+      ]
+    },
+    {
+      "target_id": "p-0110",
+      "expected_text": "",
+      "source_node_ids": [
+        "p-0005"
+      ],
+      "run_texts": [
+        "연락처 미정 / demo@example.invalid"
+      ]
+    },
+    {
+      "target_id": "p-0113",
+      "expected_text": "",
+      "source_node_ids": [
+        "p-0006"
+      ],
+      "run_texts": [
+        "시장 홍보물 디자인 교육"
+      ]
+    },
+    {
+      "target_id": "p-0121",
+      "expected_text": "□ 특화프로그램 :                                                  ",
+      "source_node_ids": [
+        "p-0007"
+      ],
+      "run_texts": [
+        "☑ 특화프로그램 : ",
+        "시장 상인 대상 홍보물 제작 교육 2회"
+      ]
+    },
+    {
+      "target_id": "p-0123",
+      "expected_text": "□ 전통시장 가는 날 운영 : 연        회  ",
+      "source_node_ids": [
+        "p-0008"
+      ],
+      "run_texts": [
+        "☑ 전통시장 가는 날 운영 : 연",
+        " 4회",
+        ""
+      ]
+    },
+    {
+      "target_id": "p-0124",
+      "expected_text": "□ 전통시장 물품 구매 : 연           원",
+      "source_node_ids": [
+        "p-0009"
+      ],
+      "run_texts": [
+        "☑ 전통시장 물품 구매 : 연",
+        " 1,000,000원"
+      ]
+    },
+    {
+      "target_id": "p-0125",
+      "expected_text": "□ 기타 :                                                     ",
+      "source_node_ids": [
+        "p-0010"
+      ],
+      "run_texts": [
+        "□ 기타 : ",
+        "해당 없음"
+      ]
+    },
+    {
+      "target_id": "p-0127",
+      "expected_text": "• (매칭 희망시장 개수)               개",
+      "source_node_ids": [
+        "p-0011"
+      ],
+      "run_texts": [
+        "• (매칭 희망시장 개수) ",
+        "1개"
+      ]
+    },
+    {
+      "target_id": "p-0129",
+      "expected_text": "• (1순위)                        • (2순위)                      ",
+      "source_node_ids": [
+        "p-0012"
+      ],
+      "run_texts": [
+        "• (1순위) ",
+        "수원시 소재 시장",
+        "  • (2순위) ",
+        "해당 없음"
+      ]
+    },
+    {
+      "target_id": "p-0130",
+      "expected_text": "• (3순위)                        • (4순위)                       ",
+      "source_node_ids": [
+        "p-0013"
+      ],
+      "run_texts": [
+        "• (3순위) ",
+        "해당 없음",
+        "  • (4순위) ",
+        "해당 없음",
+        ""
+      ]
+    },
+    {
+      "target_id": "p-0137",
+      "expected_text": "           2025 년     월     일",
+      "source_node_ids": [
+        "p-0014"
+      ],
+      "run_texts": [
+        "",
+        "2025 년 2 월 10 일 (가상 작성일)"
+      ]
+    },
+    {
+      "target_id": "p-0139",
+      "expected_text": "                                            기 업 명 :              ",
+      "source_node_ids": [
+        "p-0015"
+      ],
+      "run_texts": [
+        "기 업 명 : 가상상생연구소(테스트)"
+      ]
+    },
+    {
+      "target_id": "p-0140",
+      "expected_text": "                                            대표이사 :                      (인)",
+      "source_node_ids": [
+        "p-0016"
+      ],
+      "run_texts": [
+        "대표이사 : 가상대표 (테스트용·미서명)"
+      ]
+    }
+  ],
+  "protected_node_ids": [
+    "p-0001"
+  ]
+}

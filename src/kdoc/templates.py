@@ -14,6 +14,7 @@ class Slot(BaseModel):
     target_id: str
     expected_text: str
     source_node_ids: list[str] = Field(min_length=1)
+    run_texts: list[str] | None = None
 
 class TableLayout(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True)
@@ -29,6 +30,13 @@ class TableLayout(BaseModel):
         return {int(k) if isinstance(k,str) and k.isascii() and k.isdigit() else k:v for k,v in value.items()}
 
 
+class EmptyParagraphRemoval(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    op: Literal['remove_empty_paragraph']
+    target_id: str
+    expected_text: str
+
+
 class TemplatePlan(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True)
     schema_version: Literal['1']
@@ -38,6 +46,7 @@ class TemplatePlan(BaseModel):
     table_layout: list[TableLayout] = Field(default_factory=list)
     required_node_ids: list[str] = Field(default_factory=list)
     slots: list[Slot]
+    hwpx_layout: list[EmptyParagraphRemoval] = Field(default_factory=list)
 
 def text_of(node):
     return ''.join(t.text or '' for t in node[2])
@@ -54,6 +63,13 @@ def plain(p, ns):
 def prepare(source, template, raw):
     plan = TemplatePlan.model_validate(raw)
     a,b = Package(source),Package(template)
+    if b.kind == 'hwpx':
+        from .hwpx_templates import prepare_hwpx
+        return prepare_hwpx(a, b, plan)
+    if any(slot.run_texts is not None for slot in plan.slots):
+        raise KdocError('unsupported_run_mapping', 'run_texts는 HWPX 양식에만 지원합니다.', 3)
+    if plan.hwpx_layout:
+        raise KdocError('unsupported_layout', 'hwpx_layout requires an HWPX template.', 3)
     if a.kind != b.kind: raise KdocError('format_mismatch','원문과 양식 형식이 같아야 합니다.',3)
     if a.kind != 'docx': raise KdocError('unsupported_template','양식 입력은 현재 DOCX 지원입니다.',3)
     if a.blocked or b.blocked: raise KdocError('protected_document','제한·서명 문서는 입력할 수 없습니다.')
@@ -133,10 +149,10 @@ def fill_template(source,template,plan,output=None,dry_run=False):
     b,report=prepare(source,template,plan)
     report['dry_run']=dry_run
     if dry_run: return report
-    if not output or Path(output).suffix.lower() != '.docx': raise KdocError('invalid_output','새 DOCX 출력 경로가 필요합니다.',2)
+    if not output or Path(output).suffix.lower() != '.' + b.kind: raise KdocError('invalid_output','새 DOCX 출력 경로가 필요합니다.',2)
     output=Path(output)
     if output.exists(): raise KdocError('output_exists','기존 파일 덮어쓰기 금지',2)
-    fd,tmp=tempfile.mkstemp(suffix='.docx',dir=output.parent); os.close(fd)
+    fd,tmp=tempfile.mkstemp(suffix='.' + b.kind,dir=output.parent); os.close(fd)
     try:
         with zipfile.ZipFile(tmp,'w') as z:
             for i in b.infos: z.writestr(i,b.data[i.filename])

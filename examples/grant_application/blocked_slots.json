@@ -1,0 +1,32 @@
+[
+  {
+    "target_id": "p-0119",
+    "requested_text": "진동 모니터링 센서 모듈",
+    "reason": "nested table or inline control; not filled"
+  },
+  {
+    "target_id": "p-0122",
+    "requested_text": "제조설비 상태감시 장치",
+    "reason": "nested table or inline control; not filled"
+  },
+  {
+    "target_id": "p-0126",
+    "requested_text": "소형 제조설비에 부착하여 진동을 수집하고 이상 징후를 표시하는 센서 모듈이다. 이번 과제에서는 시제품 10개를 제작하고 수집 안정성을 검증할 계획이다.",
+    "reason": "nested table or inline control; not filled"
+  },
+  {
+    "target_id": "p-0139",
+    "requested_text": "협약기간에는 시제품 제작과 성능 검증을 추진한다. 양산은 검증 결과와 추가 자금 확보 여부를 확인한 뒤 결정한다.",
+    "reason": "nested table or inline control; not filled"
+  },
+  {
+    "target_id": "p-0144",
+    "requested_text": "1개월 차 요구사항 정리, 2~3개월 차 회로·외장 제작, 4개월 차 시험과 개선을 추진할 예정이다.",
+    "reason": "nested table or inline control; not filled"
+  },
+  {
+    "target_id": "p-0148",
+    "requested_text": "센서 시제품 10개, 회로·외장 설계자료 각 1식, 성능시험 결과서 1부를 목표로 한다.",
+    "reason": "nested table or inline control; not filled"
+  }
+]

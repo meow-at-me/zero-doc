@@ -1,0 +1,11 @@
+{
+  "renderer": "Hancom Hwp automation",
+  "files": {
+    "layout_final": {
+      "pages": 10,
+      "application_reopen": "pass",
+      "render_copy_print_method": 0
+    }
+  },
+  "version": "13, 0, 0, 564"
+}

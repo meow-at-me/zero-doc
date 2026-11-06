@@ -1,0 +1,494 @@
+{
+  "schema_version": "1",
+  "source_sha256": "9b33bc7c7b925d7ea0acbb40478813228c4dbf20bd6430412e4cfaad422eb94e",
+  "template_sha256": "65d1f2e9fe7ca8c8ad80a354cf4dae28a58ece65957b7f3d23115617b814eb48",
+  "slots": [
+    {
+      "target_id": "p-0046",
+      "expected_text": "OOOOO",
+      "source_node_ids": [
+        "p-0001"
+      ],
+      "run_texts": [
+        "가상제조기업(테스트)"
+      ]
+    },
+    {
+      "target_id": "p-0051",
+      "expected_text": "OO.OO.OO",
+      "source_node_ids": [
+        "p-0002"
+      ],
+      "run_texts": [
+        "2023.01.10"
+      ]
+    },
+    {
+      "target_id": "p-0055",
+      "expected_text": "개인사업자 / 법인사업자 ",
+      "source_node_ids": [
+        "p-0003"
+      ],
+      "run_texts": [
+        "법인사업자"
+      ]
+    },
+    {
+      "target_id": "p-0058",
+      "expected_text": "단독 / 공동 / 각자대표",
+      "source_node_ids": [
+        "p-0004"
+      ],
+      "run_texts": [
+        "단독대표"
+      ]
+    },
+    {
+      "target_id": "p-0061",
+      "expected_text": "OOO-OO-OOOOO",
+      "source_node_ids": [
+        "p-0005"
+      ],
+      "run_texts": [
+        "미입력(테스트)"
+      ]
+    },
+    {
+      "target_id": "p-0062",
+      "expected_text": "(OOOOOO-OOOOOOO)",
+      "source_node_ids": [
+        "p-0006"
+      ],
+      "run_texts": [
+        "미입력(테스트)"
+      ]
+    },
+    {
+      "target_id": "p-0065",
+      "expected_text": "OO도 OO시·군",
+      "source_node_ids": [
+        "p-0007"
+      ],
+      "run_texts": [
+        "경기도 가상시"
+      ]
+    },
+    {
+      "target_id": "p-0068",
+      "expected_text": "OO기술이 적용된 OO기능의 (혜택을 제공하는) OO제품·서비스 등",
+      "source_node_ids": [
+        "p-0008"
+      ],
+      "run_texts": [
+        "소형 제조설비용 진동 모니터링 센서 모듈(가상 과제)"
+      ]
+    },
+    {
+      "target_id": "p-0087",
+      "expected_text": "00만원",
+      "source_node_ids": [
+        "p-0009"
+      ],
+      "run_texts": [
+        "7,000만원"
+      ]
+    },
+    {
+      "target_id": "p-0088",
+      "expected_text": "00만원",
+      "source_node_ids": [
+        "p-0010"
+      ],
+      "run_texts": [
+        "778만원"
+      ]
+    },
+    {
+      "target_id": "p-0089",
+      "expected_text": "00만원",
+      "source_node_ids": [
+        "p-0011"
+      ],
+      "run_texts": [
+        "7,778만원"
+      ]
+    },
+    {
+      "target_id": "p-0166",
+      "expected_text": " ◦ ",
+      "source_node_ids": [
+        "p-0012"
+      ],
+      "run_texts": [
+        " ◦ 본 가상 과제는 소형 제조설비의 상태를 지속적으로 확인하기 어려운 문제를 해결하기 위해 기획했다."
+      ]
+    },
+    {
+      "target_id": "p-0168",
+      "expected_text": "   - ",
+      "source_node_ids": [
+        "p-0013"
+      ],
+      "run_texts": [
+        "   - 고객 수요와 기존 제품의 한계는 아직 확인되지 않았다. 인터뷰와 비교시험을 통해 검증할 예정이다."
+      ]
+    },
+    {
+      "target_id": "p-0187",
+      "expected_text": " ◦ ",
+      "source_node_ids": [
+        "p-0014"
+      ],
+      "run_texts": [
+        " ◦ 진동 센서와 데이터 수집 회로를 결합한 부착형 모듈을 개발할 계획이다. 현재는 개념 설계 단계이다."
+      ]
+    },
+    {
+      "target_id": "p-0203",
+      "expected_text": " ◦ ",
+      "source_node_ids": [
+        "p-0015"
+      ],
+      "run_texts": [
+        " ◦ 초기 고객은 소형 제조설비를 운영하는 사업장으로 가정한다. 시장 규모와 구매 의향은 추가 조사가 필요하다."
+      ]
+    },
+    {
+      "target_id": "p-0221",
+      "expected_text": " ◦ ",
+      "source_node_ids": [
+        "p-0016"
+      ],
+      "run_texts": [
+        " ◦ 요구사항 정리 → 회로·외장 설계 → 시제품 10개 제작 → 시험과 개선 순으로 추진한다."
+      ]
+    },
+    {
+      "target_id": "p-0233",
+      "expected_text": " ◦ ",
+      "source_node_ids": [
+        "p-0017"
+      ],
+      "run_texts": [
+        " ◦ 시험 결과가 목표 성능에 도달한 경우에 한해 현장 실증을 협의한다. 구매 계약은 확정되지 않았다."
+      ]
+    },
+    {
+      "target_id": "p-0245",
+      "expected_text": "제품 패키지 디자인",
+      "source_node_ids": [
+        "p-0018"
+      ],
+      "run_texts": [
+        "요구사항·설계"
+      ]
+    },
+    {
+      "target_id": "p-0246",
+      "expected_text": "00.00 ~ 00.00",
+      "source_node_ids": [
+        "p-0019"
+      ],
+      "run_texts": [
+        "협약 1개월 차"
+      ]
+    },
+    {
+      "target_id": "p-0247",
+      "expected_text": "포장용기, 포장재 등 개발 진행",
+      "source_node_ids": [
+        "p-0020"
+      ],
+      "run_texts": [
+        "회로·외장 설계자료 작성"
+      ]
+    },
+    {
+      "target_id": "p-0249",
+      "expected_text": "제품 설계도면 ",
+      "source_node_ids": [
+        "p-0021"
+      ],
+      "run_texts": [
+        "시제품 제작"
+      ]
+    },
+    {
+      "target_id": "p-0250",
+      "expected_text": "00.00 ~ 00.00",
+      "source_node_ids": [
+        "p-0022"
+      ],
+      "run_texts": [
+        "협약 2~3개월 차"
+      ]
+    },
+    {
+      "target_id": "p-0251",
+      "expected_text": "제품 설계도 제작 진행",
+      "source_node_ids": [
+        "p-0023"
+      ],
+      "run_texts": [
+        "센서 모듈 10개 제작"
+      ]
+    },
+    {
+      "target_id": "p-0253",
+      "expected_text": "초도양산",
+      "source_node_ids": [
+        "p-0024"
+      ],
+      "run_texts": [
+        "시험 및 개선"
+      ]
+    },
+    {
+      "target_id": "p-0254",
+      "expected_text": "00.00 ~ 00.00",
+      "source_node_ids": [
+        "p-0025"
+      ],
+      "run_texts": [
+        "협약 4개월 차"
+      ]
+    },
+    {
+      "target_id": "p-0255",
+      "expected_text": "협약기간 내 00개 초도양산 완료",
+      "source_node_ids": [
+        "p-0026"
+      ],
+      "run_texts": [
+        "수집 안정성 시험 및 결과서 작성"
+      ]
+    },
+    {
+      "target_id": "p-0307",
+      "expected_text": "00만원",
+      "source_node_ids": [
+        "p-0027"
+      ],
+      "run_texts": [
+        "7,778만원"
+      ]
+    },
+    {
+      "target_id": "p-0308",
+      "expected_text": "00만원",
+      "source_node_ids": [
+        "p-0028"
+      ],
+      "run_texts": [
+        "7,000만원"
+      ]
+    },
+    {
+      "target_id": "p-0309",
+      "expected_text": "00만원",
+      "source_node_ids": [
+        "p-0029"
+      ],
+      "run_texts": [
+        "778만원"
+      ]
+    },
+    {
+      "target_id": "p-0311",
+      "expected_text": "00.0%",
+      "source_node_ids": [
+        "p-0030"
+      ],
+      "run_texts": [
+        "90.0%"
+      ]
+    },
+    {
+      "target_id": "p-0312",
+      "expected_text": "00.0%",
+      "source_node_ids": [
+        "p-0031"
+      ],
+      "run_texts": [
+        "10.0%"
+      ]
+    },
+    {
+      "target_id": "p-0380",
+      "expected_text": " ◦ ",
+      "source_node_ids": [
+        "p-0032"
+      ],
+      "run_texts": [
+        " ◦ 추가 자금은 확보되지 않았다. 시험 결과와 고객 수요를 확인한 후 조달 방안을 검토할 예정이다."
+      ]
+    },
+    {
+      "target_id": "p-0398",
+      "expected_text": " ◦ ",
+      "source_node_ids": [
+        "p-0033"
+      ],
+      "run_texts": [
+        " ◦ 대표자 역량과 수행 이력은 미입력 상태이며, 확인 자료를 받은 뒤 작성해야 한다."
+      ]
+    },
+    {
+      "target_id": "p-0413",
+      "expected_text": "00",
+      "source_node_ids": [
+        "p-0034"
+      ],
+      "run_texts": [
+        "0"
+      ]
+    },
+    {
+      "target_id": "p-0417",
+      "expected_text": "00",
+      "source_node_ids": [
+        "p-0035"
+      ],
+      "run_texts": [
+        "0"
+      ]
+    },
+    {
+      "target_id": "p-0485",
+      "expected_text": " ◦ ",
+      "source_node_ids": [
+        "p-0036"
+      ],
+      "run_texts": [
+        " ◦ 보유 장비·시설은 확인되지 않았다. 외부 제작·시험 시설 이용을 검토할 예정이다."
+      ]
+    }
+  ],
+  "hwpx_layout": [
+    {
+      "op": "remove_empty_paragraph",
+      "target_id": "p-0188",
+      "expected_text": ""
+    },
+    {
+      "op": "remove_empty_paragraph",
+      "target_id": "p-0190",
+      "expected_text": ""
+    },
+    {
+      "op": "remove_empty_paragraph",
+      "target_id": "p-0192",
+      "expected_text": "   "
+    },
+    {
+      "op": "remove_empty_paragraph",
+      "target_id": "p-0193",
+      "expected_text": ""
+    },
+    {
+      "op": "remove_empty_paragraph",
+      "target_id": "p-0194",
+      "expected_text": ""
+    },
+    {
+      "op": "remove_empty_paragraph",
+      "target_id": "p-0195",
+      "expected_text": ""
+    },
+    {
+      "op": "remove_empty_paragraph",
+      "target_id": "p-0202",
+      "expected_text": ""
+    },
+    {
+      "op": "remove_empty_paragraph",
+      "target_id": "p-0204",
+      "expected_text": ""
+    },
+    {
+      "op": "remove_empty_paragraph",
+      "target_id": "p-0206",
+      "expected_text": ""
+    },
+    {
+      "op": "remove_empty_paragraph",
+      "target_id": "p-0208",
+      "expected_text": ""
+    },
+    {
+      "op": "remove_empty_paragraph",
+      "target_id": "p-0209",
+      "expected_text": ""
+    },
+    {
+      "op": "remove_empty_paragraph",
+      "target_id": "p-0211",
+      "expected_text": ""
+    },
+    {
+      "op": "remove_empty_paragraph",
+      "target_id": "p-0212",
+      "expected_text": ""
+    },
+    {
+      "op": "remove_empty_paragraph",
+      "target_id": "p-0220",
+      "expected_text": ""
+    },
+    {
+      "op": "remove_empty_paragraph",
+      "target_id": "p-0222",
+      "expected_text": ""
+    },
+    {
+      "op": "remove_empty_paragraph",
+      "target_id": "p-0232",
+      "expected_text": ""
+    },
+    {
+      "op": "remove_empty_paragraph",
+      "target_id": "p-0234",
+      "expected_text": ""
+    },
+    {
+      "op": "remove_empty_paragraph",
+      "target_id": "p-0236",
+      "expected_text": ""
+    },
+    {
+      "op": "remove_empty_paragraph",
+      "target_id": "p-0237",
+      "expected_text": ""
+    },
+    {
+      "op": "remove_empty_paragraph",
+      "target_id": "p-0260",
+      "expected_text": ""
+    },
+    {
+      "op": "remove_empty_paragraph",
+      "target_id": "p-0388",
+      "expected_text": ""
+    },
+    {
+      "op": "remove_empty_paragraph",
+      "target_id": "p-0397",
+      "expected_text": ""
+    },
+    {
+      "op": "remove_empty_paragraph",
+      "target_id": "p-0399",
+      "expected_text": ""
+    },
+    {
+      "op": "remove_empty_paragraph",
+      "target_id": "p-0401",
+      "expected_text": ""
+    },
+    {
+      "op": "remove_empty_paragraph",
+      "target_id": "p-0408",
+      "expected_text": ""
+    }
+  ]
+}
