@@ -17,6 +17,26 @@ from .package import Package, KdocError
 from .pipeline import run_pipeline
 
 MAX_BODY = 30 * 1024 * 1024
+
+def typed_source(path, text):
+    """Create a source package from user-entered plain text, never template XML."""
+    import zipfile
+    from lxml import etree as E
+    if not isinstance(text, str) or not text.strip() or len(text) > 100000:
+        raise KdocError('invalid_text', 'Enter 1–100000 characters of source text.', 2)
+    ns = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
+    root = E.Element('{'+ns+'}document', nsmap={'w': ns})
+    body = E.SubElement(root, '{'+ns+'}body')
+    for line in text.replace('\r\n', '\n').replace('\r', '\n').split('\n'):
+        paragraph = E.SubElement(body, '{'+ns+'}p')
+        run = E.SubElement(paragraph, '{'+ns+'}r')
+        item = E.SubElement(run, '{'+ns+'}t')
+        item.set('{http://www.w3.org/XML/1998/namespace}space', 'preserve')
+        item.text = line
+    with zipfile.ZipFile(path, 'w') as archive:
+        archive.writestr('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
+        archive.writestr('_rels/.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')
+        archive.writestr('word/document.xml', E.tostring(root, encoding='UTF-8', xml_declaration=True))
 ASSETS = Path(__file__).with_name('web')
 
 
@@ -177,6 +197,12 @@ class Handler(BaseHTTPRequestHandler):
                 paths, inspections = [], {}
                 for role in ('source', 'template'):
                     entry = data[role]
+                    if role == 'source' and 'text' in entry:
+                        path = folder / 'source.docx'
+                        typed_source(path, entry['text'])
+                        inspections[role] = Package(path).inspect()
+                        paths.append(path)
+                        continue
                     suffix = Path(entry['name']).suffix.lower()
                     if suffix not in ('.docx', '.hwpx'):
                         raise KdocError('unsupported_format', 'Choose DOCX or HWPX documents.', 3)
