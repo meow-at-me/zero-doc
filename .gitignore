@@ -28,3 +28,8 @@ examples/grant_application/*.png
 examples/grant_application/qa_render/
 examples/grant_application/pipeline_run*/
 examples/grant_application/guidance_trial/
+
+examples/school_event/default-review/
+examples/parent_notice/notice.docx
+examples/parent_notice/preview/
+examples/parent_notice/automatic/

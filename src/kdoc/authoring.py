@@ -16,6 +16,9 @@ def codex_command():
     # npm installs a shell shim; invoke its JS entrypoint directly, without a shell.
     shim = executable or shutil.which('codex.cmd') or shutil.which('codex.ps1')
     entry = Path(shim).parent/'node_modules/@openai/codex/bin/codex.js' if shim else None
+    if entry and os.name == 'nt':
+        native=entry.parent.parent/'node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe'
+        if native.is_file(): return [str(native)]
     node = shutil.which('node')
     if node and entry and entry.is_file():
         return [node, str(entry)]

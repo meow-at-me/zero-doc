@@ -24,7 +24,8 @@ try:
         assert '도시락' in page.locator('#draft-preview').inner_text()
         assert '학부모들아' not in page.locator('#draft-preview').inner_text()
         assert report['rendering']['status']!='failed',report['rendering']
-        page.locator('#preview').wait_for(state='visible',timeout=10000)
+        page.locator('#preview img').wait_for(state='visible',timeout=10000)
+        expect(page.locator('#preview img')).to_have_js_property('complete',True)
         folder=root/'examples/parent_notice/automatic';folder.mkdir(exist_ok=True)
         for label,name in [('완성 문서','result.docx'),('PDF 내려받기','result.pdf')]:
             with page.expect_download() as pending:
