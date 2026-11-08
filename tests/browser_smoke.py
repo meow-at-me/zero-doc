@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import tempfile
 import threading
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 from kdoc.webapp import create_server
 
 root = Path(__file__).resolve().parents[1]
@@ -30,7 +30,7 @@ try:
         page.locator('#mappings button').click()
         page.locator('summary').first.click()
         page.locator('#plan').set_input_files(root/'examples/school_event/plan.json')
-        page.wait_for_function("document.querySelector('#status').textContent.includes('불러왔습니다')")
+        expect(page.locator('#status')).to_contain_text('불러왔습니다')
         if os.environ.get('KDOC_TEST_RENDER'):
             page.locator('#backend').select_option(os.environ['KDOC_TEST_RENDER'])
         page.locator('#run').click()

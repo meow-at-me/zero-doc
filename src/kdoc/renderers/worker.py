@@ -22,8 +22,17 @@ def run(job):
     try:
         stage('create_application')
         app = win32com.client.DispatchEx('HWPFrame.HwpObject' if job['backend']=='hancom' else 'Word.Application')
-        hwnd = app.XHwpWindows.Item(0).WindowHandle if job['backend']=='hancom' else app.Hwnd
-        _, pid = win32process.GetWindowThreadProcessId(int(hwnd))
+        if job['backend']=='hancom':
+            hwnd = app.XHwpWindows.Item(0).WindowHandle
+            _, pid = win32process.GetWindowThreadProcessId(int(hwnd))
+        else:
+            # Word Application has no reliable Hwnd across automation versions.
+            # Refuse ambiguous/reused processes rather than touching an existing session.
+            fresh = [p.pid for p in psutil.process_iter(['name'])
+                     if (p.info['name'] or '').lower() == name and p.pid not in existing]
+            if len(fresh) != 1:
+                return {'status':'error','code':'backend_instance_reused','message':'Cannot uniquely identify a new Word process.','exit_code':3}
+            pid = fresh[0]
         process = psutil.Process(pid)
         if pid in existing or process.name().lower() != name:
             return {'status':'error','code':'backend_instance_reused','message':'Desktop automation did not create a dedicated process.','exit_code':3}
@@ -53,8 +62,11 @@ def run(job):
             finally:
                 app.Options.UpdateLinksAtOpen = old_links
         return {'status':'ok','backend':job['backend'],'version':version,'application_reopen':'pass'}
-    except Exception:
-        return {'status':'error','code':'render_failed','message':'Desktop backend could not open or export the document.','exit_code':5}
+    except Exception as exc:
+        progress = json.loads((Path(job['work'])/'progress.json').read_text(encoding='utf-8'))['stage']
+        # Report only exception type and HRESULT, never document text or local paths.
+        detail = type(exc).__name__ + ':' + str(getattr(exc, 'hresult', 'none'))
+        return {'status':'error','code':'render_failed','message':f'Desktop backend failed at {progress} ({detail}).','exit_code':5}
     finally:
         if owned:
             stage('close_application')
