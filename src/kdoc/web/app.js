@@ -32,3 +32,8 @@ document.addEventListener("click",e=>{if(!$("help-panel").contains(e.target)&&!h
 function invalidateSource(){docs=null;plan=null;$("workspace").hidden=true;$("result").hidden=true;status("원문 변경 · 문단 불러오기 필요");}
 $("source-mode").onchange=()=>{$("source-file-label").hidden=$("source-mode").value!=="file";$("source-text-label").hidden=$("source-mode").value!=="text";invalidateSource();};
 $("source-text").oninput=invalidateSource;
+
+function updateFormMode(){const quick=$('template-mode').value==='default';$('custom-template').hidden=quick;$('quick-create').hidden=!quick;$('inspect').hidden=quick;}
+$('template-mode').onchange=()=>{invalidateSource();updateFormMode();};
+$('quick-create').onclick=async()=>{try{if($('source-mode').value!=='text')throw new Error('기본 서식은 직접 입력을 선택하세요.');if(!$('source-text').value.trim())throw new Error('제목과 본문을 입력하세요.');setBusy(true);$('result').hidden=true;status('문서 작성 중');await api('/api/run',{default_template:true,text:$('source-text').value,backend:null});poll();}catch(e){setBusy(false);status(e.message,true);}};
+updateFormMode();

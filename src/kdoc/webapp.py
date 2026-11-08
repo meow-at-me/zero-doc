@@ -225,6 +225,27 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(inspections)
 
     def run(self, data):
+        if data.get('default_template'):
+            with self.server.lock:
+                if self.server.state['state'] == 'running':
+                    raise KdocError('busy', 'Document creation in progress.', 2)
+                folder = Path(tempfile.mkdtemp(prefix='typed_', dir=self.server.work.name))
+                try:
+                    src, ref = folder/'source.docx', folder/'template.docx'
+                    typed_source(src, data.get('text'))
+                    from .default_form import create_default_form
+                    nodes = Package(src).inspect()['nodes']
+                    nodes = [n for n in nodes if n['text'].strip()]
+                    create_default_form(ref, len(nodes) > 1)
+                    targets = Package(ref).inspect()['nodes']
+                    slots = [{'target_id':targets[0]['id'], 'expected_text':targets[0]['text'], 'source_node_ids':[nodes[0]['id']]}]
+                    if len(nodes) > 1:
+                        slots.append({'target_id':targets[1]['id'], 'expected_text':targets[1]['text'], 'source_node_ids':[n['id'] for n in nodes[1:]]})
+                    data['plan'] = {'schema_version':'1','source_sha256':Package(src).source_sha256,'template_sha256':Package(ref).source_sha256,'slots':slots}
+                    self.server.documents = (src, ref)
+                except Exception:
+                    shutil.rmtree(folder)
+                    raise
         backend = data.get('backend')
         if backend not in (None, 'hancom', 'word') or not isinstance(data.get('plan'), dict):
             raise KdocError('invalid_request', 'A plan and supported renderer are required.', 2)
