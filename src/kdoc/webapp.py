@@ -1,4 +1,4 @@
-"""Private loopback web UI; document processing stays in this process/machine."""
+"""Loopback UI; optional Codex authoring transmits entered memo to its model."""
 import argparse
 import base64
 import binascii

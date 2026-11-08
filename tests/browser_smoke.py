@@ -20,6 +20,8 @@ try:
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(server.origin + '/#' + server.token)
         page.wait_for_load_state('networkidle')
+        page.locator('#source-mode').select_option('file')
+        page.locator('#template-mode').select_option('custom')
         page.locator('#source').set_input_files(root/'examples/school_event/original.docx')
         page.locator('#template').set_input_files(root/'examples/school_event/reference_form.docx')
         page.locator('#inspect').click()
