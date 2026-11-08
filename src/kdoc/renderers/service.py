@@ -59,9 +59,11 @@ def _execute_worker(job, timeout):
     try:
         proc.wait(timeout=timeout)
     except subprocess.TimeoutExpired:
+        progress = Path(job['work'])/'progress.json'
+        stage = json.loads(progress.read_text(encoding='utf-8')).get('stage','unknown') if progress.exists() else 'startup'
         proc.kill(); proc.wait(timeout=5)
         cleanup = _cleanup_backend(job['lease'])
-        raise KdocError('render_timeout',f'Renderer deadline exceeded; backend cleanup: {cleanup}.',5)
+        raise KdocError('render_timeout',f'Renderer deadline exceeded at {stage}; backend cleanup: {cleanup}.',5)
     report_path = Path(job['worker_report'])
     if not report_path.exists():
         _cleanup_backend(job['lease'])

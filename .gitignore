@@ -12,6 +12,7 @@ examples/real_school_form/*.png
 examples/school_event/formatted*
 examples/school_event/*.pdf
 examples/school_event/*.png
+examples/school_event/onboarding-check/
 
 # Government reference derivatives: local QA only, no redistribution permission assumed.
 examples/government_form/*.docx
@@ -24,3 +25,4 @@ examples/grant_application/*.hwpx
 examples/grant_application/*.pdf
 examples/grant_application/*.png
 examples/grant_application/qa_render/
+examples/grant_application/pipeline_run*/

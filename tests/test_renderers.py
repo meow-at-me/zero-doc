@@ -90,9 +90,11 @@ class RendererTests(unittest.TestCase):
         import subprocess
         from kdoc.renderers.service import _execute_worker
         job={'work':self.tmp.name,'lease':str(Path(self.tmp.name)/'lease.json')}
+        (Path(self.tmp.name)/'progress.json').write_text(json.dumps({'stage':'open_document'}),encoding='utf-8')
         with patch('kdoc.renderers.service.sys.platform','win32'), patch('kdoc.renderers.service.subprocess.Popen') as popen:
             proc=popen.return_value
             proc.wait.side_effect=[subprocess.TimeoutExpired('worker',1),0]
             with self.assertRaises(KdocError) as ctx: _execute_worker(job,1)
         self.assertEqual(ctx.exception.code,'render_timeout')
+        self.assertIn('open_document',ctx.exception.message)
         proc.kill.assert_called_once()

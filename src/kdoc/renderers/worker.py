@@ -5,6 +5,9 @@ import sys
 
 
 def run(job):
+    def stage(value):
+        (Path(job['work'])/'progress.json').write_text(json.dumps({'stage':value}),encoding='utf-8')
+    stage('dependencies')
     try:
         import psutil
         import win32com.client
@@ -17,6 +20,7 @@ def run(job):
     name = 'hwp.exe' if job['backend'] == 'hancom' else 'winword.exe'
     existing = {p.pid for p in psutil.process_iter(['name']) if (p.info['name'] or '').lower() == name}
     try:
+        stage('create_application')
         app = win32com.client.DispatchEx('HWPFrame.HwpObject' if job['backend']=='hancom' else 'Word.Application')
         hwnd = app.XHwpWindows.Item(0).WindowHandle if job['backend']=='hancom' else app.Hwnd
         _, pid = win32process.GetWindowThreadProcessId(int(hwnd))
@@ -28,7 +32,9 @@ def run(job):
         if job['backend'] == 'hancom':
             app.XHwpWindows.Item(0).Visible = False
             version = str(app.Version)
+            stage('open_document')
             if not app.Open(job['source'],'HWPX',''): raise RuntimeError('Open failed')
+            stage('export_pdf')
             if not app.SaveAs(job['pdf'],'PDF',''): raise RuntimeError('Save failed')
         else:
             app.Visible = False
@@ -38,9 +44,11 @@ def run(job):
             app.Options.UpdateLinksAtOpen = False
             version = str(app.Version)
             try:
+                stage('open_document')
                 doc = app.Documents.Open(job['source'],ConfirmConversions=False,ReadOnly=True,
                                          AddToRecentFiles=False,Visible=False,OpenAndRepair=False,NoEncodingDialog=True)
                 doc.Repaginate()
+                stage('export_pdf')
                 doc.ExportAsFixedFormat(job['pdf'],17)
             finally:
                 app.Options.UpdateLinksAtOpen = old_links
@@ -49,6 +57,7 @@ def run(job):
         return {'status':'error','code':'render_failed','message':'Desktop backend could not open or export the document.','exit_code':5}
     finally:
         if owned:
+            stage('close_application')
             if doc is not None:
                 try: doc.Close(False)
                 except Exception: pass

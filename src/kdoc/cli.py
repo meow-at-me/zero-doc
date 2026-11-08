@@ -21,23 +21,30 @@ class Parser(argparse.ArgumentParser):
 def build_parser():
     parser = Parser(prog='kdoc')
     sub = parser.add_subparsers(dest='command', required=True)
-    for name in ('doctor', 'inspect', 'apply', 'validate', 'render', 'fill-template', 'validate-template'):
+    for name in ('doctor', 'inspect', 'apply', 'validate', 'render', 'fill-template', 'validate-template', 'pipeline'):
         command = sub.add_parser(name)
         command.add_argument('--json', action='store_true')
         command.add_argument('--output')
         if name != 'doctor': command.add_argument('source')
         if name in ('validate', 'validate-template'): command.add_argument('result')
-        if name in ('apply', 'validate', 'fill-template', 'validate-template'):
+        if name in ('apply', 'validate', 'fill-template', 'validate-template', 'pipeline'):
             command.add_argument('--plan', required=True)
         if name in ('apply', 'fill-template'): command.add_argument('--dry-run', action='store_true')
         if name in ('fill-template', 'validate-template'): command.add_argument('--template', required=True)
         if name == 'inspect':
+            command.add_argument('--summary', action='store_true')
+            command.add_argument('--compact', action='store_true')
             command.add_argument('--node-id', action='append', default=[])
             command.add_argument('--offset', type=int, default=0)
             command.add_argument('--limit', type=int, default=100)
         if name == 'render':
             command.add_argument('--output-dir', required=True)
             command.add_argument('--backend', choices=['hancom', 'word'], default='hancom')
+            command.add_argument('--timeout', type=float, default=60)
+        if name == 'pipeline':
+            command.add_argument('--template')
+            command.add_argument('--output-dir', required=True)
+            command.add_argument('--backend', choices=['hancom','word'])
             command.add_argument('--timeout', type=float, default=60)
     return parser
 
@@ -48,6 +55,10 @@ def inspect_selection(args):
     report = Package(args.source).inspect()
     nodes = report['nodes']
     report['total_nodes'] = len(nodes)
+    if args.summary:
+        return {'source_sha256':report['source_sha256'],'format':report['format'],
+                'total_nodes':len(nodes),'editable_nodes':sum(bool(n['editable']) for n in nodes),
+                'edit_blocked':report['edit_blocked'],'warnings':report['warnings']}
     if args.node_id:
         by_id = {node['id']: node for node in nodes}
         if any(key not in by_id for key in args.node_id):
@@ -57,6 +68,8 @@ def inspect_selection(args):
     report['nodes'] = nodes[args.offset:args.offset + args.limit]
     report['offset'] = args.offset
     report['has_more'] = args.offset + args.limit < len(nodes)
+    if args.compact:
+        report['nodes'] = [{k:n[k] for k in ('id','text','editable')} for n in report['nodes']]
     return report
 
 
@@ -71,6 +84,9 @@ def run(args):
         from .renderers.service import render_document
         return render_document(args.source, args.output_dir, backend=args.backend, timeout=args.timeout)
     plan = json.loads(Path(args.plan).read_text(encoding='utf-8-sig'))
+    if args.command == 'pipeline':
+        from .pipeline import run_pipeline
+        return run_pipeline(args.source,plan,args.output_dir,args.template,args.backend,args.timeout)
     if args.command == 'fill-template':
         return fill_template(args.source, args.template, plan, args.output, args.dry_run)
     if args.command == 'validate-template':
