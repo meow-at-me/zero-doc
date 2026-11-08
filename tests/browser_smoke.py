@@ -1,0 +1,56 @@
+"""Optional real browser acceptance: python tests/browser_smoke.py (Playwright)."""
+import json
+from pathlib import Path
+import tempfile
+import threading
+from playwright.sync_api import sync_playwright
+from kdoc.webapp import create_server
+
+root = Path(__file__).resolve().parents[1]
+server = create_server()
+thread = threading.Thread(target=server.serve_forever, daemon=True)
+thread.start()
+try:
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page(viewport={"width": 1440, "height": 1000})
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.goto(server.origin + '/#' + server.token)
+        page.wait_for_load_state('networkidle')
+        page.locator('#source').set_input_files(root/'examples/school_event/original.docx')
+        page.locator('#template').set_input_files(root/'examples/school_event/reference_form.docx')
+        page.locator('#inspect').click()
+        page.locator('#workspace').wait_for(state='visible')
+        page.locator('#source-nodes button').first.click()
+        page.locator('#template-nodes button').first.click()
+        page.locator('#connect').click()
+        assert page.locator('#mappings > div').count() == 1
+        page.locator('#mappings button').click()
+        page.locator('summary').first.click()
+        page.locator('#plan').set_input_files(root/'examples/school_event/plan.json')
+        page.wait_for_function("document.querySelector('#status').textContent.includes('불러왔습니다')")
+        page.locator('#run').click()
+        page.locator('#result').wait_for(state='visible', timeout=30000)
+        report = json.loads(page.locator('#report').inner_text())
+        assert report['checks']['integrity'] == 'pass'
+        with page.expect_download() as pending:
+            page.locator('#downloads button').filter(has_text='완성 문서').click()
+        with tempfile.TemporaryDirectory() as work:
+            output = Path(work)/'result.docx'
+            pending.value.save_as(output)
+            from kdoc.package import Package
+            assert Package(output).inspect()['nodes']
+        shots = root/'docs/qa/screenshots'
+        shots.mkdir(exist_ok=True)
+        page.screenshot(path=str(shots/'web-desktop.png'), full_page=True)
+        page.set_viewport_size({'width':390,'height':844})
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        page.screenshot(path=str(shots/'web-mobile.png'), full_page=True)
+        assert not errors, errors
+        browser.close()
+        print('PASS browser: upload, mapping, plan import, pipeline, download, mobile overflow, no JS errors')
+finally:
+    server.shutdown()
+    server.server_close()
+    thread.join()

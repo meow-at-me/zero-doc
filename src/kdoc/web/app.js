@@ -6,7 +6,7 @@ let docs, plan, chosen = {}, busy = false, previewURL;
 const status = (message, error=false) => { $('status').textContent=message; $('status').classList.toggle('error',error); };
 async function api(path, body) {
   const response = await fetch(path,{method:body===undefined?'GET':'POST',headers:{'X-Kdoc-Token':token,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});
-  if(!response.ok){let info;try{info=await response.json();}catch{info={message:'処理に失敗しました。'};}throw new Error(info.message || info.error?.message || JSON.stringify(info));}
+  if(!response.ok){let info;try{info=await response.json();}catch{info={message:'처리하지 못했습니다. 다시 시도해 주세요.'};}throw new Error(info.message || info.error?.message || JSON.stringify(info));}
   return response;
 }
 function setBusy(value){busy=value;document.querySelectorAll('button,input,select').forEach(el=>el.disabled=value);}
