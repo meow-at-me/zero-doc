@@ -23,3 +23,4 @@ examples/grant_application/*.docx
 examples/grant_application/*.hwpx
 examples/grant_application/*.pdf
 examples/grant_application/*.png
+examples/grant_application/qa_render/

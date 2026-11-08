@@ -40,6 +40,7 @@ def prepare_hwpx(a, b, plan):
         raise KdocError('target_missing', '보호 또는 필수 문단 ID가 없습니다.')
     protected = [b.nodes[k][1] for k in plan.protected_node_ids]
     used, targets, changed, mappings = set(), set(), set(), []
+    style_cache, style_changes = {}, []
     for slot in plan.slots:
         if slot.target_id not in b.nodes:
             raise KdocError('target_missing', '기준 서식의 문단이 없습니다.')
@@ -47,6 +48,8 @@ def prepare_hwpx(a, b, plan):
         if slot.target_id in targets or any(p is n or n in p.iterancestors() for n in protected):
             raise KdocError('conflict', '중복 대상 또는 보호 영역 침범')
         targets.add(slot.target_id)
+        if any(n.tag == f'{{{HP}}}tc' and n.get('protect') in ('1', 'true') for n in p.iterancestors()):
+            raise KdocError('protected_slot', 'The HWPX cell has native protection enabled.')
         if not simple_slot(p):
             raise KdocError('unsupported_slot', '제어 개체가 없는 HWPX 텍스트 문단만 지원합니다.', 3)
         ts = leaf_texts(p, HP)
@@ -83,6 +86,12 @@ def prepare_hwpx(a, b, plan):
                 p.remove(cache)
             changed.add(part)
         mappings.append({'source_node_id': sid, 'template_node_id': slot.target_id, 'result_node_id': slot.target_id})
+        if slot.text_color is not None:
+            from .hwpx_styles import black_text, HEADER
+            updates = black_text(b, p, style_cache)
+            if updates:
+                changed.update((part, HEADER))
+                style_changes.append({'template_node_id': slot.target_id, 'updates': updates})
     if {k for k,v in a.nodes.items() if text_of(v).strip()} - used:
         raise KdocError('unmapped_content', '비어 있지 않은 원문 문단을 모두 매핑해야 합니다.')
     removed = []
@@ -112,10 +121,11 @@ def prepare_hwpx(a, b, plan):
     return b, {
         'status': 'needs_review', 'source_sha256': sha(a.path), 'template_sha256': sha(b.path),
         'mappings': mappings, 'changed_parts': sorted(changed), 'removed_empty_paragraphs': removed,
+        'style_changes': style_changes,
         'checks': {'source_text_coverage': 'pass', 'template_unchanged_parts': 'pass',
                    'meaning': 'not_checked', 'layout': 'not_checked', 'application_reopen': 'not_checked',
                    'references': 'not_checked'},
-        'needs_input': [k for k in plan.required_node_ids if k not in targets and not text_of(b.nodes[k]).strip()],
+        'needs_input': [k for k in plan.required_node_ids if not ''.join(t.text or '' for t in leaf_texts(b.nodes[k][1], HP)).strip()],
         'warnings': ['매핑하지 않은 기준 서식 문구는 그대로 유지됩니다. 예시 문구가 남는지 검토하세요.',
                      'Preview 캐시는 원본 상태입니다. 변경 문단의 줄 배치는 한글에서 재계산해야 합니다.'],
         'retained_template_text_nodes': [k for k,v in b.nodes.items() if k not in targets and leaf_texts(v[1], HP) and ''.join(t.text or '' for t in leaf_texts(v[1], HP)).strip()],

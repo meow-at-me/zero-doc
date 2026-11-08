@@ -1,5 +1,5 @@
 ﻿from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 class Operation(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
@@ -8,6 +8,14 @@ class Operation(BaseModel):
     expected_text: str
     text: str
     reason: str
+
+    @field_validator('text', 'expected_text')
+    @classmethod
+    def xml_text(cls, value):
+        if any(not (ord(c) in (9,10,13) or 0x20 <= ord(c) <= 0xD7FF or
+                    0xE000 <= ord(c) <= 0xFFFD or 0x10000 <= ord(c) <= 0x10FFFF) for c in value):
+            raise ValueError('Text contains a character prohibited by XML 1.0.')
+        return value
 
 class Plan(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)

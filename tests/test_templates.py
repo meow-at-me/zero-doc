@@ -71,6 +71,8 @@ class RealSchoolTemplateTests(unittest.TestCase):
         report=fill_template(self.d/'original.docx',self.ref,self.plan,dry_run=True)
         self.assertEqual(report['needs_input'],['p-0050'])
     def test_inline_table_layout(self):
+        # Layout changes require explicit removal of paragraph protection in this test.
+        self.plan['protected_node_ids']=[]
         self.plan['table_layout']=[{'table_index':0,'op':'inline_table'}]
         with tempfile.TemporaryDirectory() as d:
             out=Path(d)/'out.docx'

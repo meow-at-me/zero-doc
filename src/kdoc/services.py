@@ -1,88 +1,20 @@
-﻿import hashlib
-import os
-from pathlib import Path, PurePosixPath
-import re
-import tempfile
+"""Patch execution and validation; reader names re-exported for API compatibility."""
+from pathlib import Path
 import zipfile
 from lxml import etree as E
 from .models import Plan
-
-W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
-HP = "http://www.hancom.co.kr/hwpml/2011/paragraph"
-
-def inspected_text(t):
-    """Include inline HWPX whitespace and tails without descending into other paragraphs."""
-    result = t.text or ''
-    for child in t:
-        name = E.QName(child).localname
-        result += {'fwSpace': '\u3000', 'nbSpace': '\u00a0', 'tab': '\t', 'lineBreak': '\n'}.get(name, ''.join(child.itertext()))
-        result += child.tail or ''
-    return result
-
-class KdocError(Exception):
-    def __init__(self, code, message, exit_code=4):
-        self.code, self.message, self.exit_code = code, message, exit_code
-        super().__init__(message)
-
-def sha(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
-
-class Package:
-    def __init__(self, path):
-        self.path = Path(path)
-        self.kind = self.path.suffix.lower()[1:]
-        if self.kind not in ("docx", "hwpx"):
-            raise KdocError("unsupported_format", "DOCX/HWPX만 지원합니다. HWP backend는 미구현입니다.", 3)
-        if self.path.stat().st_size > 64*1024*1024:
-            raise KdocError("package_limit", "압축 파일 크기 제한 초과")
-        self.data, self.roots, self.infos = {}, {}, []
-        with zipfile.ZipFile(path) as z:
-            infos = z.infolist()
-            if len(infos) > 4096 or sum(i.file_size for i in infos) > 128*1024*1024:
-                raise KdocError("package_limit", "패키지 크기 제한 초과")
-            for i in infos:
-                n = i.filename
-                if n in self.data or '\\' in n or ':' in n or PurePosixPath(n).is_absolute() or '..' in PurePosixPath(n).parts or i.flag_bits & 1:
-                    raise KdocError("unsafe_package", "위험하거나 중복된 ZIP 항목")
-                b = z.read(i)
-                self.data[n] = b
-                self.infos.append(i)
-                if n.endswith(('.xml', '.rels', '.hpf')):
-                    root = E.fromstring(b, E.XMLParser(resolve_entities=False, load_dtd=False, no_network=True))
-                    if root.getroottree().docinfo.doctype:
-                        raise KdocError("unsafe_xml", "DOCTYPE은 허용하지 않습니다.")
-                    self.roots[n] = root
-        self.blocked = any('signature' in n.lower() or '_xmlsignatures' in n.lower() for n in self.data)
-        for root in self.roots.values():
-            self.blocked |= any(E.QName(e).localname in ('documentProtection', 'encryption-data', 'encryption') for e in root.iter() if isinstance(e.tag, str))
-        self.ns = W if self.kind == 'docx' else HP
-        parts = ['word/document.xml'] if self.kind == 'docx' else sorted(n for n in self.roots if re.fullmatch(r'Contents/section\d+\.xml', n))
-        if not parts or any(n not in self.roots for n in parts):
-            raise KdocError("invalid_package", "본문 part가 없습니다.")
-        self.nodes = {}
-        for part in parts:
-            for p in self.roots[part].iter('{'+self.ns+'}p'):
-                ident = f'p-{len(self.nodes)+1:04d}'
-                # A table-containing paragraph must not repeat all cell text.
-                ts = [t for t in p.iter('{'+self.ns+'}t')
-                      if next(t.iterancestors('{'+self.ns+'}p'), None) is p]
-                allowed = {('p','r','t','pPr','rPr')[i] for i in range(5)} if self.kind == 'docx' else {'p','run','t'}
-                simple = len(ts) == 1 and not len(ts[0]) and all(isinstance(e.tag,str) and E.QName(e).namespace == self.ns and E.QName(e).localname in allowed for e in p.iter())
-                simple &= p.getparent() is not None and E.QName(p.getparent()).localname in ('body','sec')
-                self.nodes[ident] = (part,p,ts,simple)
-
-    def inspect(self):
-        return {'source_sha256': sha(self.path), 'format': self.kind, 'edit_blocked': self.blocked,
-                'warnings': ['의미·페이지·실제 프로그램 재열기·전체 참조 무결성 미검사', 'HWPX 편집 후 Preview 캐시는 갱신되지 않습니다.'],
-                'nodes': [{'id': k, 'locator': part+':'+p.getroottree().getpath(p), 'text': ''.join(inspected_text(t) for t in ts), 'editable': bool(simple and not self.blocked)} for k,(part,p,ts,simple) in self.nodes.items()]}
+from .package import Package, KdocError, sha, W, HP, inspected_text
+from .atomic_io import publish_file
 
 def apply(source, plan, output=None, dry_run=False):
     plan = Plan.model_validate(plan)
     pkg = Package(source)
-    if sha(source) != plan.source_sha256:
+    if pkg.source_sha256 != plan.source_sha256:
         raise KdocError('stale_plan', '원본 hash가 변경되었습니다.')
     if pkg.blocked:
         raise KdocError('protected_document', '서명 또는 편집 제한 문서는 편집하지 않습니다.')
+    if any(k not in pkg.nodes for k in plan.protected_node_ids):
+        raise KdocError('target_missing', 'A protected node ID does not exist.')
     seen, changed, changes = set(), set(), []
     for op in plan.operations:
         if op.target_id in seen or op.target_id in plan.protected_node_ids:
@@ -116,18 +48,16 @@ def apply(source, plan, output=None, dry_run=False):
     output = Path(output)
     if output.exists():
         raise KdocError('output_exists','기존 파일을 덮어쓰지 않습니다.',2)
-    fd,tmp = tempfile.mkstemp(suffix=output.suffix,dir=output.parent)
-    os.close(fd)
-    try:
+    def write_and_check(tmp):
         with zipfile.ZipFile(tmp,'w') as z:
+            z.comment = pkg.zip_comment
             for i in pkg.infos:
                 z.writestr(i,pkg.data[i.filename])
-        Package(tmp)
-        # Exclusive creation prevents racing writers from overwriting a result.
-        os.link(tmp,output)
-        report['output_sha256'] = sha(output)
-    finally:
-        os.unlink(tmp)
+        reloaded = Package(tmp)
+        if reloaded.data != pkg.data or reloaded.zip_comment != pkg.zip_comment:
+            raise KdocError('save_mismatch', 'Saved package differs from the prepared patch.')
+    publish_file(output, write_and_check)
+    report['output_sha256'] = sha(output)
     return report
 
 def validate(source, output, plan):
@@ -135,7 +65,7 @@ def validate(source, output, plan):
     a,b = Package(source),Package(output)
     p = Plan.model_validate(plan)
     planned = {o.target_id:o.text for o in p.operations}
-    ok = a.data.keys() == b.data.keys() and a.nodes.keys() == b.nodes.keys()
+    ok = a.kind == b.kind and a.zip_comment == b.zip_comment and a.data.keys() == b.data.keys() and a.nodes.keys() == b.nodes.keys()
     for k,(_,_,ts,_) in a.nodes.items():
         ok &= k in b.nodes and ''.join(t.text or '' for t in b.nodes[k][2]) == planned.get(k,''.join(t.text or '' for t in ts))
     modified_parts = {a.nodes[o.target_id][0] for o in p.operations if o.text != o.expected_text}

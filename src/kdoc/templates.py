@@ -4,49 +4,9 @@ import os
 from pathlib import Path
 import tempfile
 import zipfile
-from typing import Literal
 from lxml import etree as E
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from .template_models import Slot, TableLayout, EmptyParagraphRemoval, TemplatePlan
 from .services import Package, KdocError, sha, W
-
-class Slot(BaseModel):
-    model_config = ConfigDict(extra='forbid', strict=True)
-    target_id: str
-    expected_text: str
-    source_node_ids: list[str] = Field(min_length=1)
-    run_texts: list[str] | None = None
-
-class TableLayout(BaseModel):
-    model_config = ConfigDict(extra='forbid', strict=True)
-    table_index: int = Field(ge=0)
-    op: Literal['inline_table']
-    row_min_heights_twips: dict[int, int] = Field(default_factory=dict)
-    page_break_before: bool = False
-
-    @field_validator('row_min_heights_twips', mode='before')
-    @classmethod
-    def json_row_keys(cls, value):
-        if not isinstance(value,dict): return value
-        return {int(k) if isinstance(k,str) and k.isascii() and k.isdigit() else k:v for k,v in value.items()}
-
-
-class EmptyParagraphRemoval(BaseModel):
-    model_config = ConfigDict(extra='forbid', strict=True)
-    op: Literal['remove_empty_paragraph']
-    target_id: str
-    expected_text: str
-
-
-class TemplatePlan(BaseModel):
-    model_config = ConfigDict(extra='forbid', strict=True)
-    schema_version: Literal['1']
-    source_sha256: str = Field(pattern=r'^[a-f0-9]{64}$')
-    template_sha256: str = Field(pattern=r'^[a-f0-9]{64}$')
-    protected_node_ids: list[str] = Field(default_factory=list)
-    table_layout: list[TableLayout] = Field(default_factory=list)
-    required_node_ids: list[str] = Field(default_factory=list)
-    slots: list[Slot]
-    hwpx_layout: list[EmptyParagraphRemoval] = Field(default_factory=list)
 
 def text_of(node):
     return ''.join(t.text or '' for t in node[2])
@@ -68,6 +28,8 @@ def prepare(source, template, raw):
         return prepare_hwpx(a, b, plan)
     if any(slot.run_texts is not None for slot in plan.slots):
         raise KdocError('unsupported_run_mapping', 'run_texts는 HWPX 양식에만 지원합니다.', 3)
+    if any(slot.text_color is not None for slot in plan.slots):
+        raise KdocError('unsupported_style', 'Explicit text_color is currently supported only for HWPX.', 3)
     if plan.hwpx_layout:
         raise KdocError('unsupported_layout', 'hwpx_layout requires an HWPX template.', 3)
     if a.kind != b.kind: raise KdocError('format_mismatch','원문과 양식 형식이 같아야 합니다.',3)
@@ -75,6 +37,9 @@ def prepare(source, template, raw):
     if a.blocked or b.blocked: raise KdocError('protected_document','제한·서명 문서는 입력할 수 없습니다.')
     if sha(source) != plan.source_sha256 or sha(template) != plan.template_sha256: raise KdocError('stale_plan','원문 또는 양식 hash 불일치')
     # Transferring nontext objects/stories without a mapping would silently lose content.
+    body = a.roots['word/document.xml'].find('{'+W+'}body')
+    if body is None or any(c.tag not in ('{'+W+'}p','{'+W+'}sectPr') for c in body):
+        raise KdocError('unsupported_source','Only paragraph source bodies can be transferred.',3)
     forbidden = {'drawing','pict','object','tbl','footnoteReference','endnoteReference','hyperlink','fldChar','instrText','sdt','ins','del'}
     if any(E.QName(e).localname in forbidden for e in a.roots['word/document.xml'].iter() if isinstance(e.tag,str)):
         raise KdocError('unsupported_source','표·그림·필드 등 복합 원문은 아직 양식으로 이동할 수 없습니다.',3)
@@ -84,6 +49,8 @@ def prepare(source, template, raw):
         raise KdocError('target_missing','?? ?? ?? ?? ID? ????.')
     used, targets, changed = set(),set(),set()
     mappings=[]
+    output_nodes=[]
+    filled_text={}
     for slot in plan.slots:
         if slot.target_id in targets or slot.target_id in plan.protected_node_ids: raise KdocError('conflict','중복 또는 보호 슬롯')
         targets.add(slot.target_id)
@@ -97,6 +64,7 @@ def prepare(source, template, raw):
             used.add(sid)
             if not plain(a.nodes[sid][1],a.ns): raise KdocError('unsupported_source','복합 문단 이동 미지원',3)
         parent=p.getparent(); position=parent.index(p)
+        filled_text[slot.target_id]=''.join(text_of(a.nodes[sid]) for sid in slot.source_node_ids)
         for offset,sid in enumerate(slot.source_node_ids):
             new=deepcopy(p)
             # Cloned paragraph identity must not be duplicated.
@@ -115,13 +83,19 @@ def prepare(source, template, raw):
             t.text=text_of(a.nodes[sid]); t.set('{http://www.w3.org/XML/1998/namespace}space','preserve')
             parent.insert(position+offset,new)
             mappings.append({'source_node_id':sid,'template_node_id':slot.target_id,'slot_index':offset})
+            output_nodes.append(new)
         parent.remove(p); changed.add(part)
     required={k for k,v in a.nodes.items() if text_of(v).strip()}
     if required-used: raise KdocError('unmapped_content','비어 있지 않은 원문 문단을 모두 매핑해야 합니다.')
     tables=list(b.roots['word/document.xml'].iter('{'+W+'}tbl'))
+    layout_targets=set()
     for layout in plan.table_layout:
+        if layout.table_index in layout_targets: raise KdocError('conflict','Duplicate table layout target.')
+        layout_targets.add(layout.table_index)
         if layout.table_index >= len(tables): raise KdocError('target_missing','? ?? ??')
         table=tables[layout.table_index]
+        if any(table in b.nodes[k][1].iterancestors() for k in plan.protected_node_ids):
+            raise KdocError('conflict','Table layout would affect a protected paragraph.')
         rows=table.findall('{'+W+'}tr')
         for index,height in layout.row_min_heights_twips.items():
             if index < 0 or index >= len(rows) or height < 240 or height > 10000: raise KdocError('invalid_layout','? ?? ?? ??',2)
@@ -139,10 +113,12 @@ def prepare(source, template, raw):
         floating=props.find('{'+W+'}tblpPr') if props is not None else None
         if floating is not None:
             props.remove(floating); changed.add('word/document.xml')
+    result_ids={node:f'p-{i+1:04d}' for i,node in enumerate(b.roots['word/document.xml'].iter('{'+W+'}p'))}
+    for mapping,node in zip(mappings,output_nodes): mapping['result_node_id']=result_ids[node]
     for part in changed: b.data[part]=E.tostring(b.roots[part],xml_declaration=True,encoding='UTF-8')
     report={'status':'needs_review','source_sha256':sha(source),'template_sha256':sha(template),'mappings':mappings,'checks':{'source_text_coverage':'pass','template_unchanged_parts':'pass','layout':'not_checked','application_reopen':'not_checked'},'warnings':['서식은 양식 슬롯에서 상속합니다. 원문의 강조 등 run 서식은 이동하지 않습니다.','고정 항목은 보존하며 양식 예시 문구는 명시적으로 매핑한 슬롯만 교체합니다.']}
     report['table_layout']=[o.model_dump() for o in plan.table_layout]
-    report['needs_input']=[k for k in plan.required_node_ids if k not in targets and not text_of(b.nodes[k]).strip()]
+    report['needs_input']=[k for k in plan.required_node_ids if not filled_text.get(k,text_of(b.nodes[k])).strip()]
     return b,report
 
 def fill_template(source,template,plan,output=None,dry_run=False):

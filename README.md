@@ -66,6 +66,11 @@ kdoc validate-template examples/real_school_form/original.docx result.docx --tem
 이 추가 기능은 DOCX 한정입니다. HWPX/HWP는 서식 입력 미지원. CLI renderer는 미구현이고 이번 실제 Word 검증은 Windows용 scripts/render_final_demo.py에서 수행했습니다. 개발용 fixture 생성은 python-docx, 렌더링은 pywin32·PyMuPDF가 필요하며 엔진 runtime 의존성에는 포함하지 않았습니다. PyMuPDF는 배포 시 별도 라이선스 검토가 필요합니다.
 # 실제 공공기관 HWPX 양식 입력 추가
 
+모듈별 TC와 두 차례 개선 기록: [docs/qa/README.md](docs/qa/README.md).
+선택 설치 `pip install -e ".[render]"` 후 `kdoc render input.hwpx --backend hancom --output-dir preview --timeout 60 --json`을 사용할 수 있습니다.
+Word는 DOCX, 한글은 HWPX를 처리합니다. 출력 폴더는 새 경로여야 합니다.
+렌더링 성공과 페이지·의미 검증은 별도이며 자동 보고서는 해당 항목을 not_checked로 유지합니다.
+
 `fill-template`에서 단순 DOCX 원문을 HWPX 문단/표 셀에 매핑할 수 있습니다.
 혼합 서식 문단은 `run_texts`로 각 구간의 문구를 지정하며, 합친 문구는 원문과
 완전히 같아야 합니다. 글꼴·강조·표 구조를 보존하고 서식 자체를 새로 만들지 않습니다.
