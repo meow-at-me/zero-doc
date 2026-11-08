@@ -13,6 +13,7 @@ examples/school_event/formatted*
 examples/school_event/*.pdf
 examples/school_event/*.png
 examples/school_event/onboarding-check/
+examples/school_event/web-check/
 
 # Government reference derivatives: local QA only, no redistribution permission assumed.
 examples/government_form/*.docx

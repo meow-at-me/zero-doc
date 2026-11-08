@@ -1,6 +1,7 @@
 """Optional real browser acceptance: python tests/browser_smoke.py (Playwright)."""
 import json
 import os
+import shutil
 from pathlib import Path
 import tempfile
 import threading
@@ -47,6 +48,14 @@ try:
             pending.value.save_as(output)
             from kdoc.package import Package
             assert Package(output).inspect()['nodes']
+            artifacts = root/'examples/school_event/web-check'
+            artifacts.mkdir(exist_ok=True)
+            shutil.copyfile(output, artifacts/'result.docx')
+            (artifacts/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
+        if os.environ.get('KDOC_TEST_RENDER'):
+            with page.expect_download() as pdf_download:
+                page.locator('#downloads button').filter(has_text='PDF 내려받기').click()
+            pdf_download.value.save_as(artifacts/'result.pdf')
         shots = root/'docs/qa/screenshots'
         shots.mkdir(exist_ok=True)
         page.screenshot(path=str(shots/'web-desktop.png'), full_page=True)
