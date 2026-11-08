@@ -10,5 +10,8 @@ dependencies = ["lxml>=5,<7", "pydantic>=2,<3"]
 render = ["PyMuPDF>=1.24,<2", "psutil>=5.9,<8", "pywin32>=306; sys_platform == 'win32'"]
 [project.scripts]
 kdoc = "kdoc.cli:main"
+kdoc-web = "kdoc.webapp:main"
 [tool.setuptools.packages.find]
 where = ["src"]
+[tool.setuptools.package-data]
+kdoc = ["web/*.html", "web/*.css", "web/*.js"]
