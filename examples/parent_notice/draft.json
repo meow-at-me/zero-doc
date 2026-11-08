@@ -1,0 +1,50 @@
+{
+  "document_type": "학부모 안내문",
+  "title": "소풍 준비물 안내",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "text": "학부모님께 안내드립니다.",
+      "source_lines": [
+        2
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "text": "소풍을 갈 예정입니다. 자녀가 아래 준비물을 챙길 수 있도록 확인해 주시기 바랍니다.",
+      "source_lines": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "kind": "heading",
+      "text": "준비 사항",
+      "source_lines": [
+        2,
+        3
+      ]
+    },
+    {
+      "kind": "bullet",
+      "text": "도시락 준비",
+      "source_lines": [
+        2
+      ]
+    },
+    {
+      "kind": "bullet",
+      "text": "편한 신발 착용",
+      "source_lines": [
+        3
+      ]
+    }
+  ],
+  "needs_input": [
+    "소풍 일자",
+    "장소",
+    "대상 학년·학급",
+    "발신 기관"
+  ]
+}
