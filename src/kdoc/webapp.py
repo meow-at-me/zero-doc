@@ -73,35 +73,21 @@ class LocalServer(ThreadingHTTPServer):
             with self.lock:
                 self.state = {'state': 'failed', 'artifacts': [], 'error': error_info(exc)}
 
-    def execute_authoring(self, text, output, backend):
-        from .authoring import author_document
-        from .draft_document import write_draft
-        from .package import sha
+    def execute_authoring(self, text, output, backend, profile='auto', output_format='docx'):
+        from .authoring_pipeline import run_authoring_pipeline
+        def progress(stages):
+            with self.lock:
+                self.state['stages']=json.loads(json.dumps(stages))
         try:
-            draft, metadata = author_document(text)
-            output.mkdir()
-            (output/'source.txt').write_text(text,encoding='utf-8')
-            (output/'draft.json').write_text(draft.model_dump_json(indent=2),encoding='utf-8')
-            write_draft(text,draft.model_dump(),output/'result.docx')
-            Package(output/'result.docx').inspect()
-            rendering={'status':'not_checked'}
-            if backend:
-                from .renderers.service import render_document
-                try: rendering=render_document(output/'result.docx',output/'preview',backend,60)
-                except KdocError as exc: rendering={'status':'failed','code':exc.code,'message':exc.message}
-            report={'status':'needs_review','result':'result.docx','draft':draft.model_dump(),
-                'needs_input':draft.needs_input,'authoring':metadata,'rendering':rendering,
-                'source_sha256':sha(output/'source.txt'),'output_sha256':sha(output/'result.docx'),
-                'checks':{'package_parse':'pass','meaning':'not_checked','visual_review':'not_checked'}}
-            (output/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
+            report=run_authoring_pipeline(text,output,profile=profile,output_format=output_format,render=backend is not None,progress=progress)
             artifacts=sorted(p.relative_to(output).as_posix() for p in output.rglob('*') if p.is_file())
             with self.lock:
                 self.output=output
-                self.state={'state':'complete','report':report,'artifacts':artifacts}
+                self.state={'state':'complete','report':report,'artifacts':artifacts,'stages':report['stages']}
         except Exception as exc:
-            if output.exists(): shutil.rmtree(output)
+            if output.exists():shutil.rmtree(output)
             with self.lock:
-                self.state={'state':'failed','artifacts':[],'error':error_info(exc)}
+                self.state={'state':'failed','artifacts':[],'stages':self.state.get('stages',[]),'error':error_info(exc)}
 
 
 def error_info(exc):
@@ -260,8 +246,12 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(text,str) or not text.strip() or len(text)>12000:
                 raise KdocError('invalid_text','메모를 1~12,000자로 입력하세요.',2)
             backend=data.get('backend')
-            if backend not in (None,'word'):
+            if backend not in (None,'word','hancom'):
                 raise KdocError('unsupported_backend','자동 작성 결과는 DOCX입니다. PDF는 Word를 선택하세요.',2)
+            profile=data.get('profile','auto')
+            output_format=data.get('output_format','docx')
+            if profile not in ('auto','official','parent_notice','grant_proposal') or output_format not in ('hwp','docx'):
+                raise KdocError('invalid_profile','문서 유형·저장 형식을 확인하세요.',2)
             with self.server.lock:
                 if self.server.state['state']=='running':
                     raise KdocError('busy','문서 작성 중입니다.',2)
@@ -269,7 +259,7 @@ class Handler(BaseHTTPRequestHandler):
                 if self.server.output: shutil.rmtree(self.server.output)
                 self.server.output=None
                 self.server.state={'state':'running','artifacts':[]}
-                self.server.job=threading.Thread(target=self.server.execute_authoring,args=(text,output,backend),daemon=False)
+                self.server.job=threading.Thread(target=self.server.execute_authoring,args=(text,output,backend,profile,output_format),daemon=False)
                 self.server.job.start()
                 self.respond(self.server.state,202)
             return

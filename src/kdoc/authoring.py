@@ -24,7 +24,7 @@ def codex_command():
         return [node, str(entry)]
     raise KdocError('authoring_unavailable', 'Codex를 설치하고 로그인한 뒤 다시 실행하세요.', 3)
 
-def author_document(text, timeout=150):
+def author_document(text, timeout=150, profile='auto'):
     if not isinstance(text,str) or not text.strip() or len(text)>12000:
         raise KdocError('invalid_text','자동 작성은 1~12,000자까지 지원합니다.',2)
     start=perf_counter()
@@ -39,7 +39,8 @@ def author_document(text, timeout=150):
             '--ephemeral','--sandbox','read-only','-c','features.shell_tool=false',
             '--output-schema',str(schema_path),'--output-last-message',str(output),
             '--color','never','-']
-        prompt=AUTHORING_INSTRUCTIONS+'\n도구 사용 금지. 파일·웹 조회 금지. 입력만 사용한다.\n입력 메모(JSON 문자열):\n'+json.dumps(text,ensure_ascii=False)
+        from .drafting import build_authoring_prompt
+        prompt=build_authoring_prompt(text,profile)
         env=os.environ.copy()
         # Nested invocation is a separate bounded draft task, not the parent agent session.
         env.pop('CODEX_THREAD_ID',None)

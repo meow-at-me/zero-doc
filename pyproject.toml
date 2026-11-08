@@ -7,7 +7,7 @@ version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = ["lxml>=5,<7", "pydantic>=2,<3"]
 [project.optional-dependencies]
-render = ["PyMuPDF>=1.24,<2", "psutil>=5.9,<8", "pywin32>=306; sys_platform == 'win32'"]
+render = ["olefile>=0.47,<1", "PyMuPDF>=1.24,<2", "psutil>=5.9,<8", "pywin32>=306; sys_platform == 'win32'"]
 [project.scripts]
 kdoc = "kdoc.cli:main"
 kdoc-web = "kdoc.webapp:main"
