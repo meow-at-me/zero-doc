@@ -1,6 +1,8 @@
 """Conservative HWPX slot filling; no conversion or document regeneration."""
 from lxml import etree as E
 from .services import KdocError, sha, HP, W
+from .package import inspected_text
+from .hwpx_inline import supported_text, write_text, remove_guidance_table
 
 
 def leaf_texts(p, ns):
@@ -14,7 +16,7 @@ def simple_slot(p):
             continue
         if child.tag != f'{{{HP}}}run':
             return False
-        if any(c.tag != f'{{{HP}}}t' or len(c) for c in child):
+        if any(c.tag != f'{{{HP}}}t' or not supported_text(c) for c in child):
             return False
     return p.find(f'{{{HP}}}run') is not None
 
@@ -53,7 +55,7 @@ def prepare_hwpx(a, b, plan):
         if not simple_slot(p):
             raise KdocError('unsupported_slot', '제어 개체가 없는 HWPX 텍스트 문단만 지원합니다.', 3)
         ts = leaf_texts(p, HP)
-        before = ''.join(t.text or '' for t in ts)
+        before = ''.join(inspected_text(t) for t in ts)
         if before != slot.expected_text:
             raise KdocError('expected_text_mismatch', '기준 서식의 문구가 변경되었습니다.')
         if not ts:
@@ -71,16 +73,16 @@ def prepare_hwpx(a, b, plan):
         segments = slot.run_texts
         if segments is None:
             if text == before:
-                segments = [t.text or '' for t in ts]
+                segments = [inspected_text(t) for t in ts]
             elif len(ts) == 1:
                 segments = [text]
             else:
                 raise KdocError('run_mapping_required', '혼합 글꼴·강조를 보존할 run_texts가 필요합니다.', 3)
         if len(segments) != len(ts) or ''.join(segments) != text:
             raise KdocError('run_mapping_mismatch', 'run_texts는 원문과 완전히 같고 서식 run 수와 일치해야 합니다.')
-        if segments != [t.text or '' for t in ts]:
+        if segments != [inspected_text(t) for t in ts]:
             for t, value in zip(ts, segments):
-                t.text = value
+                write_text(t, value)
             # Layout cache uses old character offsets and must be recalculated by Hancom.
             for cache in p.findall(f'{{{HP}}}linesegarray'):
                 p.remove(cache)
@@ -95,13 +97,29 @@ def prepare_hwpx(a, b, plan):
     if {k for k,v in a.nodes.items() if text_of(v).strip()} - used:
         raise KdocError('unmapped_content', '비어 있지 않은 원문 문단을 모두 매핑해야 합니다.')
     removed = []
+    guidance_changes = []
+    removed_tables = set()
     for op in plan.hwpx_layout:
         if op.target_id not in b.nodes:
             raise KdocError('target_missing', 'Layout target does not exist.')
         part, node, _, _ = b.nodes[op.target_id]
         if op.target_id in targets or op.target_id in removed or op.target_id in plan.required_node_ids or any(node is n or n in node.iterancestors() for n in protected):
             raise KdocError('conflict', 'Layout target overlaps a filled, required, protected or removed paragraph.')
-        actual = ''.join(t.text or '' for t in leaf_texts(node, HP))
+        if op.op == 'remove_guidance_table':
+            key = (op.target_id, op.table_index)
+            if key in removed_tables:
+                raise KdocError('conflict', 'Duplicate guidance table removal.')
+            # Multiple indices on one owner would shift after removal; reject ambiguity.
+            if any(k[0] == op.target_id for k in removed_tables):
+                raise KdocError('conflict', 'Only one table removal per owner per plan is supported.')
+            part, deleted_ids = remove_guidance_table(b, op, protected, targets | set(plan.required_node_ids))
+            removed_tables.add(key)
+            removed.extend(deleted_ids)
+            guidance_changes.append({'target_id': op.target_id, 'removed_node_ids': deleted_ids,
+                                     'expected_text': op.expected_text, 'reason': op.reason})
+            changed.add(part)
+            continue
+        actual = ''.join(inspected_text(t) for t in leaf_texts(node, HP))
         if actual != op.expected_text:
             raise KdocError('expected_text_mismatch', 'Layout target text changed.')
         if (actual.strip() or not simple_slot(node) or
@@ -120,13 +138,14 @@ def prepare_hwpx(a, b, plan):
         b.data[part] = E.tostring(b.roots[part], xml_declaration=True, encoding='UTF-8')
     return b, {
         'status': 'needs_review', 'source_sha256': sha(a.path), 'template_sha256': sha(b.path),
-        'mappings': mappings, 'changed_parts': sorted(changed), 'removed_empty_paragraphs': removed,
+        'mappings': mappings, 'changed_parts': sorted(changed), 'removed_empty_paragraphs': [k for k in removed if not any(k in g['removed_node_ids'] for g in guidance_changes)],
+        'removed_guidance_tables': guidance_changes,
         'style_changes': style_changes,
         'checks': {'source_text_coverage': 'pass', 'template_unchanged_parts': 'pass',
                    'meaning': 'not_checked', 'layout': 'not_checked', 'application_reopen': 'not_checked',
                    'references': 'not_checked'},
-        'needs_input': [k for k in plan.required_node_ids if not ''.join(t.text or '' for t in leaf_texts(b.nodes[k][1], HP)).strip()],
+        'needs_input': [k for k in plan.required_node_ids if not ''.join(inspected_text(t) for t in leaf_texts(b.nodes[k][1], HP)).strip()],
         'warnings': ['매핑하지 않은 기준 서식 문구는 그대로 유지됩니다. 예시 문구가 남는지 검토하세요.',
                      'Preview 캐시는 원본 상태입니다. 변경 문단의 줄 배치는 한글에서 재계산해야 합니다.'],
-        'retained_template_text_nodes': [k for k,v in b.nodes.items() if k not in targets and leaf_texts(v[1], HP) and ''.join(t.text or '' for t in leaf_texts(v[1], HP)).strip()],
+        'retained_template_text_nodes': [k for k,v in b.nodes.items() if k not in targets and k not in removed and leaf_texts(v[1], HP) and ''.join(inspected_text(t) for t in leaf_texts(v[1], HP)).strip()],
     }

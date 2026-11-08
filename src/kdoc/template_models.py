@@ -31,6 +31,15 @@ class EmptyParagraphRemoval(BaseModel):
     expected_text: str
 
 
+class GuidanceTableRemoval(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    op: Literal['remove_guidance_table']
+    target_id: str
+    table_index: int = Field(default=0, ge=0)
+    expected_text: str
+    reason: str = Field(min_length=1)
+
+
 class TemplatePlan(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True)
     schema_version: Literal['1']
@@ -40,5 +49,5 @@ class TemplatePlan(BaseModel):
     table_layout: list[TableLayout] = Field(default_factory=list)
     required_node_ids: list[str] = Field(default_factory=list)
     slots: list[Slot]
-    hwpx_layout: list[EmptyParagraphRemoval] = Field(default_factory=list)
+    hwpx_layout: list[EmptyParagraphRemoval | GuidanceTableRemoval] = Field(default_factory=list)
 

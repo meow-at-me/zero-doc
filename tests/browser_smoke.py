@@ -1,5 +1,6 @@
 """Optional real browser acceptance: python tests/browser_smoke.py (Playwright)."""
 import json
+import os
 from pathlib import Path
 import tempfile
 import threading
@@ -30,10 +31,15 @@ try:
         page.locator('summary').first.click()
         page.locator('#plan').set_input_files(root/'examples/school_event/plan.json')
         page.wait_for_function("document.querySelector('#status').textContent.includes('불러왔습니다')")
+        if os.environ.get('KDOC_TEST_RENDER'):
+            page.locator('#backend').select_option(os.environ['KDOC_TEST_RENDER'])
         page.locator('#run').click()
-        page.locator('#result').wait_for(state='visible', timeout=30000)
+        page.locator('#result').wait_for(state='visible', timeout=90000)
         report = json.loads(page.locator('#report').text_content())
         assert report['checks']['integrity'] == 'pass'
+        if os.environ.get('KDOC_TEST_RENDER'):
+            assert report['rendering']['status'] not in ('failed', 'not_checked'), report['rendering']
+            page.locator('#preview').wait_for(state='visible', timeout=10000)
         with page.expect_download() as pending:
             page.locator('#downloads button').filter(has_text='완성 문서').click()
         with tempfile.TemporaryDirectory() as work:
