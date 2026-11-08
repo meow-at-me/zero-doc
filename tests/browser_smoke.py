@@ -32,7 +32,7 @@ try:
         page.wait_for_function("document.querySelector('#status').textContent.includes('불러왔습니다')")
         page.locator('#run').click()
         page.locator('#result').wait_for(state='visible', timeout=30000)
-        report = json.loads(page.locator('#report').inner_text())
+        report = json.loads(page.locator('#report').text_content())
         assert report['checks']['integrity'] == 'pass'
         with page.expect_download() as pending:
             page.locator('#downloads button').filter(has_text='완성 문서').click()
