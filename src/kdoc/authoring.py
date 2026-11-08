@@ -1,0 +1,56 @@
+"""One bounded Codex authoring call; no repository context or document tools."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+from time import perf_counter
+from .drafting import DocumentDraft, check_draft, AUTHORING_INSTRUCTIONS
+from .package import KdocError
+
+def codex_command():
+    executable = shutil.which('codex.exe') or shutil.which('codex')
+    if executable and Path(executable).suffix.lower() not in ('.cmd','.bat','.ps1'):
+        return [executable]
+    # npm installs a shell shim; invoke its JS entrypoint directly, without a shell.
+    shim = executable or shutil.which('codex.cmd') or shutil.which('codex.ps1')
+    entry = Path(shim).parent/'node_modules/@openai/codex/bin/codex.js' if shim else None
+    node = shutil.which('node')
+    if node and entry and entry.is_file():
+        return [node, str(entry)]
+    raise KdocError('authoring_unavailable', 'Codex를 설치하고 로그인한 뒤 다시 실행하세요.', 3)
+
+def author_document(text, timeout=150):
+    if not isinstance(text,str) or not text.strip() or len(text)>12000:
+        raise KdocError('invalid_text','자동 작성은 1~12,000자까지 지원합니다.',2)
+    start=perf_counter()
+    with tempfile.TemporaryDirectory(prefix='kdoc_author_') as folder:
+        folder=Path(folder)
+        schema=DocumentDraft.model_json_schema()
+        # Structured output requires all keys, including an empty needs_input list.
+        schema['required']=list(schema['properties'])
+        schema_path=folder/'schema.json';output=folder/'draft.json'
+        schema_path.write_text(json.dumps(schema),encoding='utf-8')
+        command=codex_command()+['exec','--ignore-user-config','--skip-git-repo-check',
+            '--ephemeral','--sandbox','read-only','-c','features.shell_tool=false',
+            '--output-schema',str(schema_path),'--output-last-message',str(output),
+            '--color','never','-']
+        prompt=AUTHORING_INSTRUCTIONS+'\n도구 사용 금지. 파일·웹 조회 금지. 입력만 사용한다.\n입력 메모(JSON 문자열):\n'+json.dumps(text,ensure_ascii=False)
+        env=os.environ.copy()
+        # Nested invocation is a separate bounded draft task, not the parent agent session.
+        env.pop('CODEX_THREAD_ID',None)
+        try:
+            result=subprocess.run(command,input=prompt,encoding='utf-8',errors='replace',
+                stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,cwd=folder,env=env,
+                timeout=timeout,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+        except subprocess.TimeoutExpired:
+            raise KdocError('authoring_timeout','문서 작성 시간이 초과됐습니다. 다시 실행하세요.',5)
+        if result.returncode or not output.exists():
+            raise KdocError('authoring_failed','Codex 문서 작성에 실패했습니다. 로그인·연결 상태를 확인하세요.',5)
+        try:
+            draft=check_draft(json.loads(output.read_text(encoding='utf-8')),text)
+        except (ValueError,TypeError):
+            raise KdocError('invalid_draft','작성 결과 형식이 올바르지 않습니다. 다시 실행하세요.',4)
+    return draft, {'provider':'codex','external_processing':True,'calls':1,
+                   'seconds':round(perf_counter()-start,3),'meaning':'not_checked'}
