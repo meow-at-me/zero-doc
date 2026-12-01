@@ -9,9 +9,9 @@
 
 ## 원본과 변환 기준
 
-- `src/kdoc/assets/simple_draft_original.hwp`는 내려받은 원본이며 변경하지 않는다.
+- `src/zero_doc/assets/simple_draft_original.hwp`는 내려받은 원본이며 변경하지 않는다.
   SHA-256: 99675d9f56fbce112acb6519bc3b35c9f9dad116c8729029274ed84def7ffac7.
-- `src/kdoc/assets/simple_draft_reference.docx`는 설치된 한글 13.0.0.564에서 OOXML로 저장하고 재열어
+- `src/zero_doc/assets/simple_draft_reference.docx`는 설치된 한글 13.0.0.564에서 OOXML로 저장하고 재열어
   HWPX 텍스트를 대조한 변환 기준본이다.
   SHA-256: 747c9357946b8048e41cd5a8707a1490ff82fae63c33721a82725861ea132b22.
 - 원본의 HWPX 다운로드 링크도 HWP 바이너리를 반환했다. 확장자만 바꾼 파일은 채택하지 않았다.

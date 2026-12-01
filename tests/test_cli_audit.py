@@ -7,13 +7,13 @@ import unittest
 import zipfile
 from pathlib import Path
 from unittest.mock import patch
-from kdoc import cli
-from kdoc.services import W
+from zero_doc import cli
+from zero_doc.services import W
 
 
 def invoke(*args):
     out, err = io.StringIO(), io.StringIO()
-    with patch('sys.argv', ['kdoc', *args]), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+    with patch('sys.argv', ['zero-doc', *args]), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
         try:
             code = cli.main()
         except SystemExit as exc:
@@ -44,7 +44,7 @@ class CliRoundTwoTests(unittest.TestCase):
     def test_failed_report_serialization_does_not_publish_partial_file(self):
         with tempfile.TemporaryDirectory() as directory:
             outpath = Path(directory)/'report.json'
-            with patch('kdoc.cli.run', return_value={'bad': object()}):
+            with patch('zero_doc.cli.run', return_value={'bad': object()}):
                 code, out, _ = invoke('doctor', '--output', str(outpath), '--json')
             self.assertEqual(code, 5)
             self.assertEqual(json.loads(out)['code'], 'execution_failed')
@@ -54,7 +54,7 @@ class CliRoundTwoTests(unittest.TestCase):
     def test_existing_report_rejected_before_service_runs(self):
         with tempfile.TemporaryDirectory() as directory:
             outpath = Path(directory)/'report.json'; outpath.write_text('keep')
-            with patch('kdoc.cli.run', return_value={}) as run:
+            with patch('zero_doc.cli.run', return_value={}) as run:
                 code, out, _ = invoke('doctor', '--output', str(outpath), '--json')
             self.assertEqual(code, 2)
             run.assert_not_called()
@@ -68,13 +68,13 @@ class CliRoundTwoTests(unittest.TestCase):
 
 class CliIntegrationBoundaryTests(unittest.TestCase):
     def test_renderer_dispatch_and_json_stdout(self):
-        module = types.ModuleType('kdoc.renderers.service')
+        module = types.ModuleType('zero_doc.renderers.service')
         calls = []
         def render(source, output_dir, **kwargs):
             calls.append((source, output_dir, kwargs))
             return {'status':'needs_review', 'checks':{'application_reopen':'pass', 'layout':'not_checked'}}
         module.render_document = render
-        with patch.dict('sys.modules', {'kdoc.renderers.service':module}):
+        with patch.dict('sys.modules', {'zero_doc.renderers.service':module}):
             code, out, err = invoke('render', 'source.hwpx', '--output-dir', 'preview', '--backend', 'hancom', '--timeout', '30', '--json')
         self.assertEqual(code, 0)
         self.assertEqual(json.loads(out)['status'], 'needs_review')
@@ -82,7 +82,7 @@ class CliIntegrationBoundaryTests(unittest.TestCase):
         self.assertEqual(calls, [('source.hwpx','preview',{'backend':'hancom','timeout':30.0})])
 
     def test_failed_validation_exit_four(self):
-        with patch('kdoc.cli.run', return_value={'status':'failed'}):
+        with patch('zero_doc.cli.run', return_value={'status':'failed'}):
             code, out, _ = invoke('doctor', '--json')
         self.assertEqual(code, 4)
         self.assertEqual(json.loads(out)['status'], 'failed')
@@ -90,14 +90,14 @@ class CliIntegrationBoundaryTests(unittest.TestCase):
     def test_report_json_unicode_and_no_overwrite(self):
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory)/'report.json'
-            with patch('kdoc.cli.run', return_value={'status':'needs_review','text':'한글 문서'}):
+            with patch('zero_doc.cli.run', return_value={'status':'needs_review','text':'한글 문서'}):
                 code, out, _ = invoke('doctor', '--output', str(target), '--json')
             self.assertEqual(code, 0)
             self.assertEqual(json.loads(target.read_text(encoding='utf-8')),json.loads(out))
 
     def test_default_inspection_is_bounded_and_node_id_selects(self):
         nodes = [{'id':f'p-{i:04d}','text':'body'} for i in range(1,102)]
-        with patch('kdoc.cli.Package') as package:
+        with patch('zero_doc.cli.Package') as package:
             package.return_value.inspect.return_value = {'nodes':nodes}
             code, out, _ = invoke('inspect', 'synthetic.docx', '--json')
             self.assertEqual(code,0)

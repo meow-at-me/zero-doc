@@ -6,8 +6,8 @@ from unittest.mock import patch
 import zipfile
 from lxml import etree as E
 from pydantic import ValidationError
-from kdoc.services import Package, KdocError, W, sha, apply, validate
-from kdoc.models import Plan
+from zero_doc.services import Package, ZeroDocError, W, sha, apply, validate
+from zero_doc.models import Plan
 
 
 class PatchContractTests(unittest.TestCase):
@@ -37,7 +37,7 @@ class PatchContractTests(unittest.TestCase):
 
     def test_unknown_protected_id_is_not_silently_ignored(self):
         self.plan['protected_node_ids'] = ['p-9999']
-        with self.assertRaises(KdocError) as ctx: apply(self.src,self.plan,self.out)
+        with self.assertRaises(ZeroDocError) as ctx: apply(self.src,self.plan,self.out)
         self.assertEqual(ctx.exception.code,'target_missing')
         self.assertFalse(self.out.exists())
 
@@ -70,16 +70,16 @@ class PatchContractTests(unittest.TestCase):
 
     def test_format_only_change_rejected(self):
         self.plan['mode']='format_only'
-        with self.assertRaises(KdocError) as ctx: apply(self.src,self.plan,self.out)
+        with self.assertRaises(ZeroDocError) as ctx: apply(self.src,self.plan,self.out)
         self.assertEqual(ctx.exception.code,'mode_violation')
 
     def test_expected_text_mismatch_is_transactional(self):
         self.plan['operations'][0]['expected_text']='wrong'
-        with self.assertRaises(KdocError) as ctx: apply(self.src,self.plan,self.out)
+        with self.assertRaises(ZeroDocError) as ctx: apply(self.src,self.plan,self.out)
         self.assertEqual(ctx.exception.code,'expected_text_mismatch')
         self.assertFalse(self.out.exists())
 
     def test_stale_plan_cannot_double_apply(self):
         apply(self.src,self.plan,self.out)
-        with self.assertRaises(KdocError) as ctx: apply(self.out,self.plan,self.d/'twice.docx')
+        with self.assertRaises(ZeroDocError) as ctx: apply(self.out,self.plan,self.d/'twice.docx')
         self.assertEqual(ctx.exception.code,'stale_plan')

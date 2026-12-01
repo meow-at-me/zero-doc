@@ -47,25 +47,25 @@ def prepare(reference, output):
                 for key in ('ascii','hAnsi','eastAsia'):fonts.set(q(key),'Malgun Gothic')
     first=table.findall(q('tr'))[0].findall(q('tc'))
     for cell,label in zip(first[3:],['기안','검토','검토','결재']):
-        p=cell.find(q('p'));p.append(paragraph(label,'KdocMetadata').find(q('r')))
+        p=cell.find(q('p'));p.append(paragraph(label,'ZeroDocMetadata').find(q('r')))
     section=deepcopy(body.find(q('sectPr')))
     for e in list(body):body.remove(e)
     body.append(table)
-    body.append(paragraph('{{title}}','KdocTitle'))
-    body.append(paragraph('{{body}}','KdocBody'))
+    body.append(paragraph('{{title}}','ZeroDocTitle'))
+    body.append(paragraph('{{body}}','ZeroDocBody'))
     body.append(section)
     styles=E.fromstring(parts['word/styles.xml'])
-    for ident,size,bold in [('KdocTitle','32',True),('KdocHeading','26',True),
-                             ('KdocBody','23',False),('KdocMetadata','19',False)]:
+    for ident,size,bold in [('ZeroDocTitle','32',True),('ZeroDocHeading','26',True),
+                             ('ZeroDocBody','23',False),('ZeroDocMetadata','19',False)]:
         s=E.SubElement(styles,q('style'),{q('type'):'paragraph',q('styleId'):ident})
-        E.SubElement(s,q('name')).set(q('val'),'Title' if ident=='KdocTitle' else ident)
+        E.SubElement(s,q('name')).set(q('val'),'Title' if ident=='ZeroDocTitle' else ident)
         pp=E.SubElement(s,q('pPr'))
         E.SubElement(pp,q('widowControl'))
         spacing=E.SubElement(pp,q('spacing'),{q('line'):'320',q('lineRule'):'auto',q('after'):'100'})
         if bold:
             E.SubElement(pp,q('keepNext'));E.SubElement(pp,q('keepLines'))
-            spacing.set(q('before'),'260' if ident=='KdocTitle' else '160')
-        if ident=='KdocTitle':
+            spacing.set(q('before'),'260' if ident=='ZeroDocTitle' else '160')
+        if ident=='ZeroDocTitle':
             E.SubElement(pp,q('jc')).set(q('val'),'center');spacing.set(q('after'),'240')
         rp=E.SubElement(s,q('rPr'))
         E.SubElement(rp,q('rFonts'),{q('ascii'):'Malgun Gothic',q('hAnsi'):'Malgun Gothic',q('eastAsia'):'Malgun Gothic'})
@@ -96,5 +96,5 @@ def prepare(reference, output):
 
 
 if __name__=='__main__':
-    assets=Path(__file__).resolve().parents[1]/'src/kdoc/assets'
+    assets=Path(__file__).resolve().parents[1]/'src/zero_doc/assets'
     prepare(assets/'simple_draft_reference.docx',assets/'simple_draft.docx')

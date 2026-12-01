@@ -6,10 +6,10 @@ import pymupdf
 from docx import Document
 from docx.enum.table import WD_ROW_HEIGHT_RULE
 from docx.shared import Cm,Pt
-from kdoc.package import Package,sha
-from kdoc.webapp import typed_source
-from kdoc.pipeline import run_pipeline
-from kdoc.layout_review import compare_layout,page_geometry,table_border_crossings
+from zero_doc.package import Package,sha
+from zero_doc.webapp import typed_source
+from zero_doc.pipeline import run_pipeline
+from zero_doc.layout_review import compare_layout,page_geometry,table_border_crossings
 
 
 def verify(root,iris):
@@ -62,7 +62,7 @@ def verify(root,iris):
         outside=page_geometry(p)
         record('합성 페이지 경계와 표 테두리',{'border_crossings':hits,'outside':outside})
         assert hits and outside
-    from kdoc.authoring_pipeline import run_authoring_pipeline
+    from zero_doc.authoring_pipeline import run_authoring_pipeline
     lines=[f'점검기록 {i:03}호' for i in range(1,81)]
     references=list(range(1,len(lines)+1))
     body='\n'.join(lines)

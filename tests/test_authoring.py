@@ -3,9 +3,9 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
-from kdoc.authoring import author_document
-from kdoc.package import KdocError, Package
-from kdoc.draft_document import write_draft
+from zero_doc.authoring import author_document
+from zero_doc.package import ZeroDocError, Package
+from zero_doc.draft_document import write_draft
 
 DRAFT={'document_type':'notice','title':'Notice','blocks':[{'kind':'bullet','text':'Bring lunch','source_lines':[1]}],'needs_input':['Date']}
 
@@ -17,7 +17,7 @@ class AuthoringTests(unittest.TestCase):
             self.assertIn('read-only',command)
             Path(command[command.index('--output-last-message')+1]).write_text(json.dumps(DRAFT),encoding='utf-8')
             return type('Result',(),{'returncode':0})()
-        with patch('kdoc.authoring.codex_command',return_value=['codex']),patch('kdoc.authoring.subprocess.run',side_effect=complete):
+        with patch('zero_doc.authoring.codex_command',return_value=['codex']),patch('zero_doc.authoring.subprocess.run',side_effect=complete):
             draft,meta=author_document('Bring lunch')
         self.assertEqual(meta['calls'],1)
         with tempfile.TemporaryDirectory() as work:
@@ -30,10 +30,10 @@ class AuthoringTests(unittest.TestCase):
     def test_invalid_source_reference_rejected(self):
         bad={**DRAFT,'blocks':[{'kind':'paragraph','text':'Unknown','source_lines':[5]}]}
         with tempfile.TemporaryDirectory() as work:
-            with self.assertRaises(KdocError):write_draft('one line',bad,Path(work)/'bad.docx')
+            with self.assertRaises(ZeroDocError):write_draft('one line',bad,Path(work)/'bad.docx')
 
     def test_blank_and_oversized_never_call_model(self):
-        with patch('kdoc.authoring.subprocess.run') as run:
+        with patch('zero_doc.authoring.subprocess.run') as run:
             for text in ('',' '*5,'x'*12001):
-                with self.assertRaises(KdocError):author_document(text)
+                with self.assertRaises(ZeroDocError):author_document(text)
             run.assert_not_called()

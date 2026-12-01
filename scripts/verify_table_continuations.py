@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import pymupdf
-from kdoc.authoring_pipeline import run_authoring_pipeline
+from zero_doc.authoring_pipeline import run_authoring_pipeline
 
 
 def verify(out, fmt, header_lines,header_style='lines'):

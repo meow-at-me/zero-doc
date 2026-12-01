@@ -5,9 +5,9 @@ import zipfile
 import hashlib
 import json
 from lxml import etree as E
-from kdoc.draft_document import write_draft
-from kdoc.public_form import FORM_PATH, select_form
-from kdoc.drafting import DocumentDraft
+from zero_doc.draft_document import write_draft
+from zero_doc.public_form import FORM_PATH, select_form
+from zero_doc.drafting import DocumentDraft
 
 W='http://schemas.openxmlformats.org/wordprocessingml/2006/main'
 NS={'w':W}

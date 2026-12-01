@@ -1,6 +1,6 @@
 # End-to-end pipeline
 
-`kdoc pipeline SOURCE --plan PLAN --output-dir NEW_DIR [--template TEMPLATE] [--backend hancom|word] [--timeout 60] --json`
+`zero-doc pipeline SOURCE --plan PLAN --output-dir NEW_DIR [--template TEMPLATE] [--backend hancom|word] [--timeout 60] --json`
 
 The caller supplies the edit plan; semantic planning remains the agent's job.
 Without a template the pipeline runs patch apply/validate. With a template it runs
@@ -42,7 +42,7 @@ Example:
 
 ```powershell
 $env:PYTHONPATH='src'
-python -m kdoc.cli pipeline examples/grant_application/source.docx --template references/downloads/mss_startup_application.hwpx --plan examples/grant_application/black_plan.json --output-dir new-result --backend hancom --timeout 60 --json
+python -m zero_doc.cli pipeline examples/grant_application/source.docx --template references/downloads/mss_startup_application.hwpx --plan examples/grant_application/black_plan.json --output-dir new-result --backend hancom --timeout 60 --json
 ```
 
 Still outside the implemented scope: arbitrary nested-table editing, guidance

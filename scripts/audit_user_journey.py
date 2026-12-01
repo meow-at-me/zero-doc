@@ -3,7 +3,7 @@ import json
 import threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from kdoc.webapp import create_server
+from zero_doc.webapp import create_server
 
 root=Path(__file__).resolve().parents[1]
 output=root/'examples/public_form/usability-audit'

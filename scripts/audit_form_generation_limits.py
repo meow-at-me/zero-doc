@@ -2,9 +2,9 @@
 import argparse
 import json
 from pathlib import Path
-from kdoc.draft_document import write_draft
-from kdoc.hwp_bridge import convert_document
-from kdoc.renderers.service import render_document
+from zero_doc.draft_document import write_draft
+from zero_doc.hwp_bridge import convert_document
+from zero_doc.renderers.service import render_document
 
 ROOT=Path(__file__).resolve().parents[1]
 

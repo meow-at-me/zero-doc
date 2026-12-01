@@ -1,8 +1,8 @@
 """Create the fuller civilian sample from the reviewed IRIS replay."""
 import json
 from pathlib import Path
-from kdoc.package import Package
-from kdoc.proposal_author import write_proposal
+from zero_doc.package import Package
+from zero_doc.proposal_author import write_proposal
 
 
 def main():

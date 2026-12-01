@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 import unicodedata
 import pymupdf
-from kdoc.package import sha
+from zero_doc.package import sha
 
 def normalized(text):return ''.join(unicodedata.normalize('NFC',text).split())
 

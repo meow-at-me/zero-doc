@@ -4,7 +4,7 @@ import fitz
 root=pathlib.Path(__file__).resolve().parents[1]
 d=root/'examples'/'real_school_form'
 files={'reference':root/'references'/'downloads'/'syu_club_plan.docx','original':d/'original.docx','formatted':d/'formatted.docx'}
-p=pathlib.Path(tempfile.mkdtemp(prefix='kdoc_qa_'))
+p=pathlib.Path(tempfile.mkdtemp(prefix='zero_doc_qa_'))
 w=win32com.client.DispatchEx('Word.Application'); w.Visible=False; w.DisplayAlerts=0; w.AutomationSecurity=3
 report={'renderer':'Microsoft Word','version':w.Version,'files':{}}
 try:

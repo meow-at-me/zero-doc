@@ -27,10 +27,10 @@ PART2 HWP의 HWPX 변환은 `unsafe_conversion_content`로 차단되었다. 변�
 ## 실행
 
 ```powershell
-kdoc collect-call 'https://www.iris.go.kr/contents/retrieveBsnsAncmView.do?ancmId=024799&ancmPrg=' --output-dir references/downloads/new-call
-kdoc prepare-proposal template.hwpx --material announcement.hwpx --material rfp.pdf --output preparation.json
+zero-doc collect-call 'https://www.iris.go.kr/contents/retrieveBsnsAncmView.do?ancmId=024799&ancmPrg=' --output-dir references/downloads/new-call
+zero-doc prepare-proposal template.hwpx --material announcement.hwpx --material rfp.pdf --output preparation.json
 # preparation.json의 contract를 검토·수정해 별도 contract.json으로 저장
-kdoc pipeline source.docx --template template.hwpx --plan plan.json --contract contract.json --backend hancom --output-dir output/proposal-run
+zero-doc pipeline source.docx --template template.hwpx --plan plan.json --contract contract.json --backend hancom --output-dir output/proposal-run
 ```
 
 상위 출력 폴더는 존재해야 하고 출력 폴더·보고서 파일은 새 경로여야 한다. PDF 분석에는 render 선택 의존성의 PyMuPDF가 필요하다.

@@ -1,8 +1,8 @@
 ﻿from pathlib import Path
 import json
 from docx import Document
-from kdoc.services import Package,sha
-from kdoc.templates import fill_template,validate_template
+from zero_doc.services import Package,sha
+from zero_doc.templates import fill_template,validate_template
 D=Path(__file__).resolve().parents[1]/'examples'/'real_school_form'
 ref=D.parents[1]/'references'/'downloads'/'syu_club_plan.docx'
 # All content is fictional input data, not facts about the institution or an application.

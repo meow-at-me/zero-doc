@@ -4,9 +4,9 @@ import argparse
 from pathlib import Path
 import threading
 from playwright.sync_api import sync_playwright, expect
-from kdoc.webapp import create_server
-from kdoc.proposal import bind_rules
-from kdoc.submission import check_submission
+from zero_doc.webapp import create_server
+from zero_doc.proposal import bind_rules
+from zero_doc.submission import check_submission
 import pymupdf
 
 
@@ -40,7 +40,7 @@ def main(scenario):
             template=next(Path(server.work.name).glob('iris_*/converted/*.hwpx'))
             contract['template_sha256']=prepared['template_sha256']
             contract['rule_sources']=[]
-            from kdoc.proposal import prepare_proposal
+            from zero_doc.proposal import prepare_proposal
             candidate=next(c for c in prepare_proposal(template)['requirement_candidates'] if c['locator']=='p-0008' and '삭제' in c['quote'])
             contract=bind_rules(template,contract,[],{'guidance_removals':[candidate['id']]},'합성 메모 브라우저 검증')
             if not page.locator('#contract').is_visible():

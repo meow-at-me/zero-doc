@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 import unittest
-from kdoc.cli import build_parser, inspect_selection
+from zero_doc.cli import build_parser, inspect_selection
 
 class InspectCostTests(unittest.TestCase):
     def test_summary_has_no_body_and_compact_preserves_text(self):

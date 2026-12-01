@@ -6,7 +6,7 @@ import json
 import shutil
 import tempfile
 
-from kdoc.authoring_pipeline import run_authoring_pipeline
+from zero_doc.authoring_pipeline import run_authoring_pipeline
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'output/public-work-examples'
@@ -298,7 +298,7 @@ def build(key):
         research(key)
         return
     category, title, form, _ = CASES[key]
-    with tempfile.TemporaryDirectory(prefix='kdoc_examples_') as folder:
+    with tempfile.TemporaryDirectory(prefix='zero_doc_examples_') as folder:
         work = Path(folder) / 'document'
         text, draft = draft_for(key)
         report = run_authoring_pipeline(
@@ -308,8 +308,8 @@ def build(key):
 
 
 def research(key):
-    from kdoc.package import Package
-    from kdoc.proposal_author import write_proposal
+    from zero_doc.package import Package
+    from zero_doc.proposal_author import write_proposal
 
     previous = ROOT / 'output/iris-review'
     template = previous / 'template.hwpx'
@@ -448,7 +448,7 @@ def research(key):
     contract['compact_body_spacing'] = True
     contract['section_limits'] = [{'first': need, 'last': values[185], 'max_pages': 1}]
     facts = '\n'.join(f'p-{i:04} = {val}' for i, val in values.items())
-    with tempfile.TemporaryDirectory(prefix='kdoc_research_examples_') as folder:
+    with tempfile.TemporaryDirectory(prefix='zero_doc_research_examples_') as folder:
         work = Path(folder) / 'document'
         report = write_proposal(template, contract, facts, work, 'hancom')
         publish(key, title, '연구개발계획서', work, report)

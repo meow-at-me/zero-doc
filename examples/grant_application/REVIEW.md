@@ -72,8 +72,8 @@ inspect 출력에서 빠졌다. 예산의 `부품 구입(수량×단가)` 같은
 
 ```powershell
 $env:PYTHONPATH='src'
-python -m kdoc.cli fill-template examples/grant_application/source.docx --template references/downloads/mss_startup_application.hwpx --plan examples/grant_application/plan.json --dry-run --json
-python -m kdoc.cli validate-template examples/grant_application/source.docx examples/grant_application/result.hwpx --template references/downloads/mss_startup_application.hwpx --plan examples/grant_application/plan.json --json
+python -m zero_doc.cli fill-template examples/grant_application/source.docx --template references/downloads/mss_startup_application.hwpx --plan examples/grant_application/plan.json --dry-run --json
+python -m zero_doc.cli validate-template examples/grant_application/source.docx examples/grant_application/result.hwpx --template references/downloads/mss_startup_application.hwpx --plan examples/grant_application/plan.json --json
 python -m unittest discover -s tests -v
 ```
 

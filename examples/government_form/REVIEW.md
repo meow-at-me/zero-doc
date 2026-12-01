@@ -46,9 +46,9 @@ PowerShell, 저장소 루트에서:
 ```powershell
 $env:PYTHONPATH='src'
 python -m unittest discover -s tests -v
-python -m kdoc.cli fill-template examples/government_form/application_source.docx --template references/downloads/mss_market_plan.hwpx --plan examples/government_form/application_plan.json --dry-run --json
-python -m kdoc.cli fill-template examples/government_form/application_source.docx --template references/downloads/mss_market_plan.hwpx --plan examples/government_form/application_plan.json --output examples/government_form/application_new.hwpx --json
-python -m kdoc.cli validate-template examples/government_form/application_source.docx examples/government_form/application_new.hwpx --template references/downloads/mss_market_plan.hwpx --plan examples/government_form/application_plan.json --json
+python -m zero_doc.cli fill-template examples/government_form/application_source.docx --template references/downloads/mss_market_plan.hwpx --plan examples/government_form/application_plan.json --dry-run --json
+python -m zero_doc.cli fill-template examples/government_form/application_source.docx --template references/downloads/mss_market_plan.hwpx --plan examples/government_form/application_plan.json --output examples/government_form/application_new.hwpx --json
+python -m zero_doc.cli validate-template examples/government_form/application_source.docx examples/government_form/application_new.hwpx --template references/downloads/mss_market_plan.hwpx --plan examples/government_form/application_plan.json --json
 ```
 
 `scripts/demo_government.py`는 예제 입력과 계획을 생성한다. 기존 결과가 있으면 덮어쓰지 않고 중단한다. 개발용 생성/렌더링에는 python-docx, pywin32, PyMuPDF와 설치된 한글이 추가로 필요하다.

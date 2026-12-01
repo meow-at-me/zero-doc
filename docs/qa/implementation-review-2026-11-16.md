@@ -1,4 +1,4 @@
-# kdoc 구현 현황과 개선 계획
+# zero-doc 구현 현황과 개선 계획
 
 기준일: 2026년 11월 16일. 기준은 커밋 `59fbcbd`에 기존 미커밋 변경과 미추적 파일을 포함한 현재 작업 트리다. 코드·테스트·개발 문서·화면의 실행 경로를 대조했다. 별도 확정 PRD가 없어 README와 기존 QA 문서에 나타난 기능을 요구사항 기준으로 삼았다. 이 보고서는 검수와 후속 구현 제안이며 제품 코드 수정 완료 보고서가 아니다.
 
@@ -9,7 +9,7 @@
 | 검사 | 이번 결과 | 해석 범위 |
 |---|---|---|
 | `PYTHONPATH=src python -m unittest discover -s tests -v` | 136개 통과, 26.838초 | 합성 문서와 테스트 대역을 포함한 회귀 검사. 실제 모델·Office 전체 경로의 보증은 아님 |
-| `node --check src/kdoc/web/app.js` | 통과 | JavaScript 구문 검사 |
+| `node --check src/zero_doc/web/app.js` | 통과 | JavaScript 구문 검사 |
 | `git diff --check` | 통과, 줄바꿈 변환 경고만 발생 | 기존 변경 포함 공백 검사 |
 | Chromium 수동 입력 경로 | 서식 선택 → 업로드 → 계획 불러오기 → 생성 → 다운로드 통과 | 저장소 학교 행사 예제, PDF 생략. 내려받은 DOCX 재파싱 성공 |
 | 브라우저 390×844 화면 | 가로 넘침 없음, JS 오류 없음 | 위 수동 흐름의 화면. 모든 표·장문·접근성 보증은 아님 |
@@ -46,7 +46,7 @@
 | PDF 내용 검사 | 자동 작성 초안의 텍스트 존재, 빈 쪽 후보, 페이지 밖 텍스트 검사 | `output_checks.py` |
 | 웹 수동 입력 | 파일·텍스트 입력, 문단 검색·연결·보호, 계획 불러오기, 결과 다운로드 | `webapp.py`, `web/app.js` |
 | 웹 자동 작성 | 서식·유형·출력 형식 선택, 진행 단계, PDF 쪽 이동, 초안/표 셀 수정 후 모델 없이 재출력 | `authoring_pipeline.py`, `web/app.js` |
-| 저장 이력 | 기본 실행 시 `~/.kdoc/jobs`에 자동 작성 작업 저장, 재시작 시 최근 작업 복원 | `webapp.py`, `test_workflow_recovery.py` |
+| 저장 이력 | 기본 실행 시 `~/.zero-doc/jobs`에 자동 작성 작업 저장, 재시작 시 최근 작업 복원 | `webapp.py`, `test_workflow_recovery.py` |
 | 로컬 웹 접근 제어 | loopback 바인딩, Host/Origin/token 검사, CSP, 다운로드 경로 검사 | `webapp.py`, `test_webapp.py` |
 
 ## 부분 구현과 미구현
@@ -95,13 +95,13 @@ P1은 문서 내용 또는 작업 신뢰성에 영향을 주어 기능 확장 �
 
 ### P1 마지막 단계 취소가 저장을 막지 못함
 
-`authoring_pipeline.py`는 stage 시작 전에만 cancel_event를 확인한다. PDF를 생략하고 문서 구조 검사 직후 취소 신호를 넣으면 `cancel_requested=true`인데 DOCX가 저장되고 `needs_review`가 반환됐다. 렌더링 단계 시작 전의 취소는 `except KdocError`에서 렌더 실패로 처리되어 최종 저장으로 이어질 수도 있다. 수동 편집 파이프라인에는 취소 연결이 없다.
+`authoring_pipeline.py`는 stage 시작 전에만 cancel_event를 확인한다. PDF를 생략하고 문서 구조 검사 직후 취소 신호를 넣으면 `cancel_requested=true`인데 DOCX가 저장되고 `needs_review`가 반환됐다. 렌더링 단계 시작 전의 취소는 `except ZeroDocError`에서 렌더 실패로 처리되어 최종 저장으로 이어질 수도 있다. 수동 편집 파이프라인에는 취소 연결이 없다.
 
 취소를 별도 예외/상태로 전달하고 stage 종료 후·최종 저장 직전에 확인해야 한다. 이미 저장한 작업은 완료로 유지하고 그 이전 요청은 cancelled로 종결하는 경계를 정의한다. 모델/COM 실행 중 즉시 취소는 별도 worker 통신으로 지원한다. 취소 후 이전 결과를 바로 선택할 수 있어야 한다.
 
 ### P1 PDF 검사 예외가 유효한 문서까지 소실시킴
 
-렌더 실패 `KdocError`는 문서를 보존하지만, 뒤따르는 `check_pdf`의 예외는 파이프라인 전체 밖으로 전파된다. 검사 실패를 주입했을 때 `RuntimeError`가 발생했고 작성된 DOCX는 최종 폴더에 남지 않았다. HWP 변환 실패도 DOCX를 사용자에게 제공하지 못하는 경로다.
+렌더 실패 `ZeroDocError`는 문서를 보존하지만, 뒤따르는 `check_pdf`의 예외는 파이프라인 전체 밖으로 전파된다. 검사 실패를 주입했을 때 `RuntimeError`가 발생했고 작성된 DOCX는 최종 폴더에 남지 않았다. HWP 변환 실패도 DOCX를 사용자에게 제공하지 못하는 경로다.
 
 문서 생성·HWP 변환·PDF 생성·PDF 검사를 각각 성공/실패 상태와 산출물로 관리한다. 구조 검증을 통과한 DOCX는 보존하고 HWP/PDF 실패만 명확히 표시한다. 무결성 실패와 선택적 출력 실패는 구분한다. 디스크 부족·검사기 예외·변환 실패를 주입해 결과 보존을 검증한다.
 
@@ -125,7 +125,7 @@ inspect 응답에 patch 가능 여부와 template slot 가능 여부를 별도�
 
 ### P2 저장과 개인정보 안내 불일치
 
-README는 종료 시 임시 작업 정리와 종료 전 다운로드를 강조하지만 `main()`은 자동 작성 원문·초안·첨부·결과를 `~/.kdoc/jobs`에 계속 보관한다. 수동 편집 결과만 임시 저장이다. `sessionStorage`에도 메모가 저장된다. 보관 목록 UI는 있으나 삭제·보관기간·정리 기능은 없다.
+README는 종료 시 임시 작업 정리와 종료 전 다운로드를 강조하지만 `main()`은 자동 작성 원문·초안·첨부·결과를 `~/.zero-doc/jobs`에 계속 보관한다. 수동 편집 결과만 임시 저장이다. `sessionStorage`에도 메모가 저장된다. 보관 목록 UI는 있으나 삭제·보관기간·정리 기능은 없다.
 
 보관 위치와 대상, 수동/자동 작업의 차이를 화면과 README에 표시하고 작업 삭제·전체 정리·보관기간 옵션을 추가한다. 원문과 첨부를 포함한 삭제 범위를 명확히 하고 다운로드한 외부 사본까지 삭제한다고 약속하지 않는다.
 
@@ -170,8 +170,8 @@ lock에 PID·시작 시각을 기록하고 죽은 소유자만 복구한다. 진
 $env:PYTHONPATH='src'
 python -m unittest discover -s tests -v
 python scripts/audit_implementation_review.py
-node --check src/kdoc/web/app.js
-python -m kdoc.cli doctor --json
+node --check src/zero_doc/web/app.js
+python -m zero_doc.cli doctor --json
 ```
 
 기존 실증 참고: [수집 서식 검수](collected-form-audit.md), [공공기관 서식 검수](public-form-acceptance.md), [기존 후속 검수](resumed-review.md). 기존 결과의 성공·실패는 해당 입력과 당시 코드 범위의 관측으로 해석한다.

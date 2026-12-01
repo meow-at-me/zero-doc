@@ -20,14 +20,14 @@
 ## CLI
 
 ```powershell
-kdoc search-calls 연구기획과제
-kdoc collect-call $callUrl --output-dir references/downloads/new-snapshot
-kdoc compare-calls references/downloads/previous-snapshot references/downloads/new-snapshot
-kdoc convert-form $part2Hwp --destination template.hwpx --output conversion.json
-kdoc prepare-proposal template.hwpx --bundle references/downloads/new-snapshot --output preparation.json
-kdoc bind-rules template.hwpx --contract reviewed.json --bindings bindings.json --material $announcement --reviewer 조사담당 --output contract.json
-kdoc write-proposal template.hwpx --facts facts.txt --contract contract.json --backend hancom --output-dir output/new-proposal
-kdoc check-submission output/new-proposal --packet packet.json
+zero-doc search-calls 연구기획과제
+zero-doc collect-call $callUrl --output-dir references/downloads/new-snapshot
+zero-doc compare-calls references/downloads/previous-snapshot references/downloads/new-snapshot
+zero-doc convert-form $part2Hwp --destination template.hwpx --output conversion.json
+zero-doc prepare-proposal template.hwpx --bundle references/downloads/new-snapshot --output preparation.json
+zero-doc bind-rules template.hwpx --contract reviewed.json --bindings bindings.json --material $announcement --reviewer 조사담당 --output contract.json
+zero-doc write-proposal template.hwpx --facts facts.txt --contract contract.json --backend hancom --output-dir output/new-proposal
+zero-doc check-submission output/new-proposal --packet packet.json
 ```
 
 bindings.json의 키는 규칙 그룹, 값은 해당 그룹의 근거 후보 ID 목록이다. 작성할 입력칸, 숫자 단위, 장의 범위는 해당 공고에 맞춰 지정한다. 이미 원문 DOCX와 매핑 계획이 있으면 기존 pipeline 명령과 --contract 옵션을 사용할 수 있다.

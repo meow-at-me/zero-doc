@@ -3,7 +3,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
-from kdoc.services import Package, KdocError, W, HP
+from zero_doc.services import Package, ZeroDocError, W, HP
 
 HS = 'http://www.hancom.co.kr/hwpml/2011/section'
 OPF = 'http://www.idpf.org/2007/opf/'
@@ -25,7 +25,7 @@ class PackageContractTests(unittest.TestCase):
         self.d = Path(self.tmp.name)
 
     def assert_code(self, path, code):
-        with self.assertRaises(KdocError) as ctx: Package(path)
+        with self.assertRaises(ZeroDocError) as ctx: Package(path)
         self.assertEqual(ctx.exception.code, code)
 
     def test_invalid_zip_is_structured_input_error(self):

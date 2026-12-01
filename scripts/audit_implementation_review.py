@@ -5,11 +5,11 @@ import threading
 from pathlib import Path
 from unittest.mock import patch
 
-from kdoc.authoring_pipeline import run_authoring_pipeline
-from kdoc.drafting import report_draft_risks
-from kdoc.draft_document import write_draft
-from kdoc.package import Package
-from kdoc.webapp import create_server
+from zero_doc.authoring_pipeline import run_authoring_pipeline
+from zero_doc.drafting import report_draft_risks
+from zero_doc.draft_document import write_draft
+from zero_doc.package import Package
+from zero_doc.webapp import create_server
 
 
 def main():
@@ -58,8 +58,8 @@ def main():
             (out / 'document.pdf').write_bytes(b'placeholder')
             return {'status': 'needs_review'}
 
-        with patch('kdoc.renderers.service.render_document', side_effect=fake_render), \
-                patch('kdoc.output_checks.check_pdf', side_effect=RuntimeError('PDF audit failure')):
+        with patch('zero_doc.renderers.service.render_document', side_effect=fake_render), \
+                patch('zero_doc.output_checks.check_pdf', side_effect=RuntimeError('PDF audit failure')):
             try:
                 run_authoring_pipeline('30 people', root / 'audit_failure', edited_draft=draft,
                                        output_format='docx', render=True, form='notice')

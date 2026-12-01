@@ -2,7 +2,7 @@
 import unittest
 from pathlib import Path
 import zipfile
-from kdoc.services import Package, apply, validate, sha, KdocError, W, HP
+from zero_doc.services import Package, apply, validate, sha, ZeroDocError, W, HP
 
 class EngineTests(unittest.TestCase):
     def test_matrix(self):
@@ -24,16 +24,16 @@ class EngineTests(unittest.TestCase):
                     out=Path(d)/f'edit{kind}{i}.{kind}'
                     apply(src,plan,out)
                     self.assertEqual(validate(src,out,plan)['status'],'needs_review')
-                    with self.assertRaises(KdocError): apply(out,plan,dry_run=True)
+                    with self.assertRaises(ZeroDocError): apply(out,plan,dry_run=True)
                     plan['protected_node_ids']=['p-0001']
-                    with self.assertRaises(KdocError): apply(src,plan,dry_run=True)
+                    with self.assertRaises(ZeroDocError): apply(src,plan,dry_run=True)
                     plan['protected_node_ids']=[]
                     plan['mode']='format_only'
-                    with self.assertRaises(KdocError): apply(src,plan,dry_run=True)
+                    with self.assertRaises(ZeroDocError): apply(src,plan,dry_run=True)
     def test_zip_traversal(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'bad.docx'
             with zipfile.ZipFile(p,'w') as z: z.writestr('../evil.xml','<x/>')
-            with self.assertRaises(KdocError): Package(p)
+            with self.assertRaises(ZeroDocError): Package(p)
 
 if __name__=='__main__': unittest.main()

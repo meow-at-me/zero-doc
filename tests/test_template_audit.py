@@ -4,8 +4,8 @@ import tempfile
 import unittest
 import zipfile
 from lxml import etree as E
-from kdoc.services import Package, KdocError, W, HP, sha
-from kdoc.templates import fill_template
+from zero_doc.services import Package, ZeroDocError, W, HP, sha
+from zero_doc.templates import fill_template
 
 
 class TemplateAudit(unittest.TestCase):
@@ -35,7 +35,7 @@ class TemplateAudit(unittest.TestCase):
         src=self.docx('source.docx','<w:p/>')
         ref=self.docx('template.docx','<w:tbl><w:tr><w:tc><w:p><w:r><w:t>APPROVAL</w:t></w:r></w:p></w:tc></w:tr></w:tbl>')
         plan=self.plan(src,ref,protected_node_ids=['p-0001'],table_layout=[{'op':'inline_table','table_index':0,'row_min_heights_twips':{0:480}}])
-        with self.assertRaises(KdocError) as ctx:fill_template(src,ref,plan,dry_run=True)
+        with self.assertRaises(ZeroDocError) as ctx:fill_template(src,ref,plan,dry_run=True)
         self.assertEqual(ctx.exception.code,'conflict')
 
     def test_r1_docx_expansion_reports_actual_ids(self):
@@ -62,14 +62,14 @@ class TemplateAudit(unittest.TestCase):
         src=self.docx('source.docx','<w:p><w:r><w:t>NEW</w:t></w:r></w:p>')
         ref=self.hwpx('<hp:p><hp:run><hp:tbl><hp:tr><hp:tc protect="1"><hp:subList><hp:p><hp:run><hp:t>OLD</hp:t></hp:run></hp:p></hp:subList></hp:tc></hp:tr></hp:tbl></hp:run></hp:p>')
         plan=self.plan(src,ref,[{'target_id':'p-0002','expected_text':'OLD','source_node_ids':['p-0001']}])
-        with self.assertRaises(KdocError) as ctx:fill_template(src,ref,plan,dry_run=True)
+        with self.assertRaises(ZeroDocError) as ctx:fill_template(src,ref,plan,dry_run=True)
         self.assertEqual(ctx.exception.code,'protected_slot')
 
     def test_r2_docx_unsupported_source_body_is_not_discarded(self):
         src=self.docx('source.docx','<w:p><w:r><w:t>A</w:t></w:r></w:p><w:altChunk/>')
         ref=self.docx('template.docx','<w:p><w:r><w:t>X</w:t></w:r></w:p>')
         plan=self.plan(src,ref,[{'target_id':'p-0001','expected_text':'X','source_node_ids':['p-0001']}])
-        with self.assertRaises(KdocError) as ctx:fill_template(src,ref,plan,dry_run=True)
+        with self.assertRaises(ZeroDocError) as ctx:fill_template(src,ref,plan,dry_run=True)
         self.assertEqual(ctx.exception.code,'unsupported_source')
 
     def test_r2_hwpx_new_text_node_satisfies_required_field(self):
@@ -98,7 +98,7 @@ class TemplateAudit(unittest.TestCase):
         src=self.docx('source.docx','<w:p><w:r><w:t>NEW</w:t></w:r></w:p>')
         ref=self.hwpx('<hp:p><hp:run charPrIDRef="7"><hp:t>OLD</hp:t></hp:run></hp:p>')
         plan=self.plan(src,ref,[{'target_id':'p-0001','expected_text':'OLD','source_node_ids':['p-0001'],'text_color':'#000000'}])
-        with self.assertRaises(KdocError) as ctx:fill_template(src,ref,plan,self.d/'out.hwpx')
+        with self.assertRaises(ZeroDocError) as ctx:fill_template(src,ref,plan,self.d/'out.hwpx')
         self.assertEqual(ctx.exception.code,'missing_style_definition')
         self.assertFalse((self.d/'out.hwpx').exists())
 
@@ -124,5 +124,5 @@ class TemplateAudit(unittest.TestCase):
         src=self.docx('source.docx','<w:p><w:r><w:t>A</w:t></w:r></w:p>')
         ref=self.hwpx('<hp:p><hp:run charPrIDRef="0"><hp:t>X</hp:t></hp:run></hp:p>',{'Contents/header.xml':f'<hh:head xmlns:hh="{head}"><hh:charProperties itemCnt="9"><hh:charPr id="0" textColor="#0000FF"/></hh:charProperties></hh:head>'})
         plan=self.plan(src,ref,[{'target_id':'p-0001','expected_text':'X','source_node_ids':['p-0001'],'text_color':'#000000'}])
-        with self.assertRaises(KdocError) as ctx:fill_template(src,ref,plan,dry_run=True)
+        with self.assertRaises(ZeroDocError) as ctx:fill_template(src,ref,plan,dry_run=True)
         self.assertEqual(ctx.exception.code,'invalid_style_definitions')

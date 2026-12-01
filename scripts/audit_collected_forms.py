@@ -13,19 +13,19 @@ import re
 from time import perf_counter
 from lxml import etree as E
 import pymupdf
-from kdoc.package import Package,KdocError,sha,HP
-from kdoc.hwp_bridge import convert_document,_texts,_canonical
-from kdoc.renderers.service import render_document
-from kdoc.pipeline import run_pipeline
-from kdoc.templates import fill_template
-from kdoc.hwpx_templates import simple_slot,leaf_texts
-from kdoc.analysis import analyze_template
+from zero_doc.package import Package,ZeroDocError,sha,HP
+from zero_doc.hwp_bridge import convert_document,_texts,_canonical
+from zero_doc.renderers.service import render_document
+from zero_doc.pipeline import run_pipeline
+from zero_doc.templates import fill_template
+from zero_doc.hwpx_templates import simple_slot,leaf_texts
+from zero_doc.analysis import analyze_template
 
 ROOT=Path(__file__).resolve().parents[1]
 COLLECTION=ROOT/'references/downloads/collection-20261112/collection.json'
 NATIVE={
- '04-official-form1':'src/kdoc/assets/official_letter_original.hwp',
- '05-official-form2':'src/kdoc/assets/simple_draft_original.hwp',
+ '04-official-form1':'src/zero_doc/assets/official_letter_original.hwp',
+ '05-official-form2':'src/zero_doc/assets/simple_draft_original.hwp',
  '06-government-plan':'references/downloads/mss_market_plan.hwpx',
  '07-grant-form':'references/downloads/mss_startup_application.hwpx',
 }
@@ -36,7 +36,7 @@ def save(path,data):path.write_text(json.dumps(data,ensure_ascii=False,indent=2)
 
 def source_doc(path,lines):
     # Reuse the application's paragraph-input format, not a recreated template.
-    from kdoc.webapp import typed_source
+    from zero_doc.webapp import typed_source
     typed_source(path,'\n'.join(lines))
 
 
@@ -73,7 +73,7 @@ def plan_for(source,template,target,value):
 
 
 def _text(t):
-    from kdoc.package import inspected_text
+    from zero_doc.package import inspected_text
     return inspected_text(t)
 
 

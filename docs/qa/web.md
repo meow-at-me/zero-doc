@@ -10,6 +10,6 @@ HTTP tests cover real pipeline/download, stale-plan refusal, authentication, cro
 
 Known limits: manual node mapping is still demanding for long forms. A page image is not used to choose a slot. Complex run-level mapping requires an existing plan. Refresh does not restore mapping state. Security tests are scoped checks, not an independent security audit. Semantic and visual correctness still require review.
 
-Reproduce: install the package, then run `python tests/browser_smoke.py` with Playwright and Chromium available. Set `KDOC_TEST_RENDER=word` to additionally require actual Word PDF rendering and visible PDF preview.
+Reproduce: install the package, then run `python tests/browser_smoke.py` with Playwright and Chromium available. Set `ZERO_DOC_TEST_RENDER=word` to additionally require actual Word PDF rendering and visible PDF preview.
 
 Actual Word browser roundtrip passed after replacing the unsupported Word.Application.Hwnd lookup with conservative new-process identification. PDF was generated and displayed inside the browser. This checks rendering and preview availability, not semantic correctness. Downloaded acceptance artifacts are retained locally under examples/school_event/web-check (ignored by Git).

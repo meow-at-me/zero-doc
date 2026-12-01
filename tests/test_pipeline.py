@@ -3,8 +3,8 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
-from kdoc.pipeline import run_pipeline
-from kdoc.services import KdocError
+from zero_doc.pipeline import run_pipeline
+from zero_doc.services import ZeroDocError
 
 D=Path(__file__).resolve().parents[1]/'examples/school_event'
 
@@ -23,19 +23,19 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(json.loads((self.out/'report.json').read_text(encoding='utf-8')),report)
     def test_stale_plan_publishes_nothing(self):
         self.plan['source_sha256']='0'*64
-        with self.assertRaises(KdocError):self.run_plan()
+        with self.assertRaises(ZeroDocError):self.run_plan()
         self.assertFalse(self.out.exists())
     def test_integrity_failure_publishes_nothing(self):
-        with patch('kdoc.pipeline.validate_template',return_value={'status':'failed'}):
-            with self.assertRaises(KdocError):self.run_plan()
+        with patch('zero_doc.pipeline.validate_template',return_value={'status':'failed'}):
+            with self.assertRaises(ZeroDocError):self.run_plan()
         self.assertFalse(self.out.exists())
     def test_render_failure_retains_valid_document_with_failure_report(self):
-        with patch('kdoc.renderers.service.render_document',side_effect=KdocError('render_timeout','timeout',5)):
+        with patch('zero_doc.renderers.service.render_document',side_effect=ZeroDocError('render_timeout','timeout',5)):
             report=self.run_plan(backend='word')
         self.assertEqual(report['status'],'needs_review')
         self.assertEqual(report['rendering']['status'],'failed')
         self.assertTrue((self.out/'result.docx').exists())
     def test_existing_directory_unchanged(self):
         self.out.mkdir();(self.out/'keep').write_text('original')
-        with self.assertRaises(KdocError):self.run_plan()
+        with self.assertRaises(ZeroDocError):self.run_plan()
         self.assertEqual((self.out/'keep').read_text(),'original')

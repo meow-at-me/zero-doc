@@ -4,8 +4,8 @@ from pathlib import Path
 import tempfile
 import unittest
 from lxml import etree as E
-from kdoc.templates import fill_template,validate_template
-from kdoc.services import Package,KdocError,W
+from zero_doc.templates import fill_template,validate_template
+from zero_doc.services import Package,ZeroDocError,W
 
 D=Path(__file__).resolve().parents[1]/'examples'/'school_event'
 class TemplateTests(unittest.TestCase):
@@ -25,7 +25,7 @@ class TemplateTests(unittest.TestCase):
             # Every output slot inherits template properties, never source defaults.
             title=b.roots['word/document.xml'].find('.//{'+W+'}p')
             self.assertEqual(title.find('{'+W+'}pPr/{'+W+'}pStyle').get('{'+W+'}val'),'Title')
-            with self.assertRaises(KdocError): fill_template(self.src,self.ref,self.plan,out)
+            with self.assertRaises(ZeroDocError): fill_template(self.src,self.ref,self.plan,out)
     def test_dry_run(self):
         with tempfile.TemporaryDirectory() as d:
             out=Path(d)/'output.docx'
@@ -33,19 +33,19 @@ class TemplateTests(unittest.TestCase):
             self.assertFalse(out.exists())
     def test_stale_template(self):
         self.plan['template_sha256']='0'*64
-        with self.assertRaises(KdocError): fill_template(self.src,self.ref,self.plan,dry_run=True)
+        with self.assertRaises(ZeroDocError): fill_template(self.src,self.ref,self.plan,dry_run=True)
     def test_unmapped(self):
         self.plan['slots'].pop()
-        with self.assertRaisesRegex(KdocError,'모두 매핑'): fill_template(self.src,self.ref,self.plan,dry_run=True)
+        with self.assertRaisesRegex(ZeroDocError,'모두 매핑'): fill_template(self.src,self.ref,self.plan,dry_run=True)
     def test_duplicate(self):
         self.plan['slots'][1]['source_node_ids']=['p-0001']
-        with self.assertRaises(KdocError): fill_template(self.src,self.ref,self.plan,dry_run=True)
+        with self.assertRaises(ZeroDocError): fill_template(self.src,self.ref,self.plan,dry_run=True)
     def test_protected(self):
         self.plan['protected_node_ids'].append(self.plan['slots'][0]['target_id'])
-        with self.assertRaises(KdocError): fill_template(self.src,self.ref,self.plan,dry_run=True)
+        with self.assertRaises(ZeroDocError): fill_template(self.src,self.ref,self.plan,dry_run=True)
     def test_expected_text(self):
         self.plan['slots'][0]['expected_text']='wrong'
-        with self.assertRaises(KdocError): fill_template(self.src,self.ref,self.plan,dry_run=True)
+        with self.assertRaises(ZeroDocError): fill_template(self.src,self.ref,self.plan,dry_run=True)
     def test_tamper(self):
         self.assertEqual(validate_template(self.src,self.ref,self.plan,self.ref)['status'],'failed')
 

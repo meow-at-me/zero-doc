@@ -2,9 +2,9 @@
 from pathlib import Path
 import json
 from docx import Document
-from kdoc.services import Package, sha
-from kdoc.templates import fill_template, validate_template
-from kdoc.hwpx_templates import simple_slot, leaf_texts
+from zero_doc.services import Package, sha
+from zero_doc.templates import fill_template, validate_template
+from zero_doc.hwpx_templates import simple_slot, leaf_texts
 
 ROOT = Path(__file__).resolve().parents[1]
 D = ROOT / 'examples/government_form'

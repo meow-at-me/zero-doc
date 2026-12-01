@@ -1,15 +1,15 @@
 import tempfile
 from pathlib import Path
 import unittest
-from kdoc.drafting import DocumentDraft
-from kdoc.output_checks import check_pdf
+from zero_doc.drafting import DocumentDraft
+from zero_doc.output_checks import check_pdf
 
 class OutputChecksTests(unittest.TestCase):
     def test_column_checks_preserve_order_and_multiplicity_across_pages(self):
         import pymupdf
-        from kdoc.drafting import DraftTable
-        from kdoc.printed_tables import inspect_tables
-        from kdoc.layout_review import table_border_crossings
+        from zero_doc.drafting import DraftTable
+        from zero_doc.printed_tables import inspect_tables
+        from zero_doc.layout_review import table_border_crossings
         table=DraftTable.model_validate({'headers':['first','second'],'rows':[
             {'cells':['X X','Y Y'],'source_lines':[1]}]})
         for second_page,expected in [(['X','Y'],'pass'),(['Y','X'],'needs_review'),(['','Y'],'needs_review')]:

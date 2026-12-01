@@ -4,6 +4,6 @@
 
 이미지는 5MB 이하 PNG/JPEG 한 개를 받으며 비율을 유지해 본문 끝에 배치한다. 임의 로고 생성이나 로고 자리 지정은 지원하지 않는다. PDF 검사는 텍스트 누락 신호이고 시각 검수를 대신하지 않는다. 문의 방법 등 빠진 정보는 확인 항목으로 남는다.
 
-실행: `python -m kdoc.webapp` (설치된 환경은 `kdoc-web`). 자동 작성에 Codex 로그인, DOCX 미리보기에 Word, HWP 저장·미리보기에 한글이 필요하다. 서버 종료 전 결과를 내려받아야 한다.
+실행: `python -m zero_doc.webapp` (설치된 환경은 `zero-doc-web`). 자동 작성에 Codex 로그인, DOCX 미리보기에 Word, HWP 저장·미리보기에 한글이 필요하다. 서버 종료 전 결과를 내려받아야 한다.
 
 실제 브라우저 검증: `PYTHONPATH=src python scripts/qa_pipeline_browser.py`. 결과 `examples/public_form/acceptance-pipeline-r1`에 브라우저 캡처, 실제 생성 DOCX/HWP, PDF와 페이지 PNG, 다운로드 받은 두 파일을 보관했다. 모델 호출 1회, 한글 출력 1쪽, 표·글머리표·시험 이미지 정상 표시 및 두 파일 다운로드 성공. 시험 이미지는 첨부 기능 확인용으로 명시했다. 전체 기존 테스트 132개 통과, 출력 검사 추가 뒤 관련 테스트도 재검증했다.

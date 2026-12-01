@@ -4,10 +4,10 @@ import html
 import json
 from pathlib import Path
 import pymupdf
-from kdoc.package import Package, sha
-from kdoc.proposal import prepare_proposal
-from kdoc.pipeline import run_pipeline
-from kdoc.webapp import typed_source
+from zero_doc.package import Package, sha
+from zero_doc.proposal import prepare_proposal
+from zero_doc.pipeline import run_pipeline
+from zero_doc.webapp import typed_source
 
 
 def save(path, data):
@@ -57,14 +57,14 @@ def run(bundle, root, cycle):
                  'join_following_page':True,'reason':nodes['p-0008']}
         contract['guidance_removals'] = [cover]
         plan['hwpx_layout'] = [cover]
-        from kdoc.package import HP
+        from zero_doc.package import HP
         formulas = {}
         for key,(_,para,_,_) in Package(template).nodes.items():
             formula = para.find(f'./{{{HP}}}run/{{{HP}}}ctrl/{{{HP}}}fieldBegin/{{{HP}}}parameters/{{{HP}}}stringParam[@name="Formula"]')
             if formula is not None:
                 formulas[key]=formula.text
         plan['formula_cells']=contract['formula_cells']=formulas
-        from kdoc.proposal import bind_rules
+        from zero_doc.proposal import bind_rules
         candidate=next(r for r in preparation['requirement_candidates'] if r['sha256']==sha(template) and r['locator']=='p-0008')
         contract=bind_rules(template,contract,materials,{'guidance_removals':[candidate['id']]},'가상 사례 검증')
         trace['draft'] = {'input': values, 'output': plan}

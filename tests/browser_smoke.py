@@ -6,7 +6,7 @@ from pathlib import Path
 import tempfile
 import threading
 from playwright.sync_api import sync_playwright, expect
-from kdoc.webapp import create_server
+from zero_doc.webapp import create_server
 
 root = Path(__file__).resolve().parents[1]
 server = create_server()
@@ -36,13 +36,13 @@ try:
         page.get_by_text('기존 작업 계획 사용', exact=True).click()
         page.locator('#plan').set_input_files(root/'examples/school_event/plan.json')
         expect(page.locator('#status')).to_contain_text('불러왔습니다')
-        if os.environ.get('KDOC_TEST_RENDER'):
-            page.locator('#backend').select_option(os.environ['KDOC_TEST_RENDER'])
+        if os.environ.get('ZERO_DOC_TEST_RENDER'):
+            page.locator('#backend').select_option(os.environ['ZERO_DOC_TEST_RENDER'])
         page.locator('#run').click()
         page.locator('#result').wait_for(state='visible', timeout=90000)
         report = json.loads(page.locator('#report').text_content())
         assert report['checks']['integrity'] == 'pass'
-        if os.environ.get('KDOC_TEST_RENDER'):
+        if os.environ.get('ZERO_DOC_TEST_RENDER'):
             assert report['rendering']['status'] not in ('failed', 'not_checked'), report['rendering']
             page.locator('#preview').wait_for(state='visible', timeout=10000)
         with page.expect_download() as pending:
@@ -50,13 +50,13 @@ try:
         with tempfile.TemporaryDirectory() as work:
             output = Path(work)/'result.docx'
             pending.value.save_as(output)
-            from kdoc.package import Package
+            from zero_doc.package import Package
             assert Package(output).inspect()['nodes']
             artifacts = root/'examples/school_event/web-check'
             artifacts.mkdir(exist_ok=True)
             shutil.copyfile(output, artifacts/'result.docx')
             (artifacts/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
-        if os.environ.get('KDOC_TEST_RENDER'):
+        if os.environ.get('ZERO_DOC_TEST_RENDER'):
             with page.expect_download() as pdf_download:
                 page.locator('#downloads button').filter(has_text='PDF 내려받기').click()
             pdf_download.value.save_as(artifacts/'result.pdf')

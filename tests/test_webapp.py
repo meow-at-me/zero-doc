@@ -6,7 +6,7 @@ import threading
 import unittest
 from unittest.mock import patch
 
-from kdoc.webapp import create_server, MAX_BODY
+from zero_doc.webapp import create_server, MAX_BODY
 
 D = Path(__file__).resolve().parents[1] / 'examples/school_event'
 
@@ -26,7 +26,7 @@ class WebAppTests(unittest.TestCase):
     def request(self, method, path, data=None, headers=None):
         conn = HTTPConnection('127.0.0.1', self.server.server_port, timeout=10)
         self.addCleanup(conn.close)
-        h = {'X-Kdoc-Token': self.server.token, 'Content-Type': 'application/json'}
+        h = {'X-Zero-Doc-Token': self.server.token, 'Content-Type': 'application/json'}
         h.update(headers or {})
         conn.request(method, path, json.dumps(data) if data is not None else None, h)
         response = conn.getresponse()
@@ -55,7 +55,7 @@ class WebAppTests(unittest.TestCase):
         self.assertEqual(self.request('GET', '/api/download?name=../source.docx')[0], 404)
 
     def test_auth_origin_and_host(self):
-        for headers in [{'X-Kdoc-Token': ''}, {'Origin': 'https://evil.test'},
+        for headers in [{'X-Zero-Doc-Token': ''}, {'Origin': 'https://evil.test'},
                         {'Host': 'evil.test'}, {'Sec-Fetch-Site': 'cross-site'}]:
             self.assertEqual(self.request('GET', '/api/status', headers=headers)[0], 403)
 
@@ -91,7 +91,7 @@ class WebAppTests(unittest.TestCase):
         def slow(*args, **kwargs):
             release.wait(5)
             raise RuntimeError('private path should not escape')
-        with patch('kdoc.webapp.run_pipeline', side_effect=slow):
+        with patch('zero_doc.webapp.run_pipeline', side_effect=slow):
             self.request('POST', '/api/run', {'plan': {}})
             try:
                 for path, body in [('/api/run', {'plan': {}}), ('/api/inspect', self.inputs())]:

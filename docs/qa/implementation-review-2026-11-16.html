@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><title>kdoc implementation review</title><style>body{margin:0;background:#e9edf2;color:#203247;font:16px/1.8 "Malgun Gothic",sans-serif}header{background:#172e44;color:white;padding:15px 36px;font-size:14px;position:sticky;top:0}main{max-width:1120px;margin:28px auto;background:white;padding:40px 54px;box-shadow:0 4px 20px #172e4415}h1{font-size:32px;line-height:1.4;margin:0 0 25px}h2{font-size:23px;margin-top:45px;border-bottom:2px solid #dae3ed;padding-bottom:10px}h3{font-size:19px;color:#174e89;margin-top:32px}table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.6;margin:20px 0}th,td{border:1px solid #d4dce5;padding:11px 13px;text-align:left;vertical-align:top}th{background:#edf3fa}tr:nth-child(even){background:#fafbfd}code{background:#f0f3f7;font-size:13px;word-break:break-word}pre{padding:18px;background:#f0f3f7;overflow:auto}a{color:#185abb}strong{color:#153c67}@media(max-width:800px){main{padding:24px;margin:12px}table{font-size:12px}}</style><header>KDOC ? IMPLEMENTATION REVIEW ? 2026.11.16</header><main><h1>kdoc 구현 현황과 개선 계획</h1>
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>zero-doc implementation review</title><style>body{margin:0;background:#e9edf2;color:#203247;font:16px/1.8 "Malgun Gothic",sans-serif}header{background:#172e44;color:white;padding:15px 36px;font-size:14px;position:sticky;top:0}main{max-width:1120px;margin:28px auto;background:white;padding:40px 54px;box-shadow:0 4px 20px #172e4415}h1{font-size:32px;line-height:1.4;margin:0 0 25px}h2{font-size:23px;margin-top:45px;border-bottom:2px solid #dae3ed;padding-bottom:10px}h3{font-size:19px;color:#174e89;margin-top:32px}table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.6;margin:20px 0}th,td{border:1px solid #d4dce5;padding:11px 13px;text-align:left;vertical-align:top}th{background:#edf3fa}tr:nth-child(even){background:#fafbfd}code{background:#f0f3f7;font-size:13px;word-break:break-word}pre{padding:18px;background:#f0f3f7;overflow:auto}a{color:#185abb}strong{color:#153c67}@media(max-width:800px){main{padding:24px;margin:12px}table{font-size:12px}}</style><header>zero-doc ? IMPLEMENTATION REVIEW ? 2026.11.16</header><main><h1>zero-doc 구현 현황과 개선 계획</h1>
 <p>기준일: 2026년 11월 16일. 기준은 커밋 <code>59fbcbd</code>에 기존 미커밋 변경과 미추적 파일을 포함한 현재 작업 트리다. 코드·테스트·개발 문서·화면의 실행 경로를 대조했다. 별도 확정 PRD가 없어 README와 기존 QA 문서에 나타난 기능을 요구사항 기준으로 삼았다. 이 보고서는 검수와 후속 구현 제안이며 제품 코드 수정 완료 보고서가 아니다.</p>
 <p>현재 제품은 <strong>명시적으로 지정한 위치에 내용을 넣는 문서 편집 엔진과 기본 서식 자동 작성 흐름이 구현된 로컬 도구</strong>다. 임의 기관 서식에 대한 자동 매핑, 의미 보존 판정, 일반적인 페이지 자동 보정까지 완료된 제품은 아니다. 구조 무결성 검사와 제출 품질 판정을 분리해야 한다.</p>
 <h2>검증 결과</h2>
@@ -17,7 +17,7 @@
 <td>합성 문서와 테스트 대역을 포함한 회귀 검사. 실제 모델·Office 전체 경로의 보증은 아님</td>
 </tr>
 <tr>
-<td><code>node --check src/kdoc/web/app.js</code></td>
+<td><code>node --check src/zero_doc/web/app.js</code></td>
 <td>통과</td>
 <td>JavaScript 구문 검사</td>
 </tr>
@@ -172,7 +172,7 @@
 </tr>
 <tr>
 <td>저장 이력</td>
-<td>기본 실행 시 <code>~/.kdoc/jobs</code>에 자동 작성 작업 저장, 재시작 시 최근 작업 복원</td>
+<td>기본 실행 시 <code>~/.zero-doc/jobs</code>에 자동 작성 작업 저장, 재시작 시 최근 작업 복원</td>
 <td><code>webapp.py</code>, <code>test_workflow_recovery.py</code></td>
 </tr>
 <tr>
@@ -309,10 +309,10 @@
 <p><code>webapp.py:LocalServer.__init__/restore</code>가 최근 <code>report.json</code>을 예외 격리 없이 읽는다. 파일 내용이 <code>{</code>인 이력을 만들면 <code>create_server</code>가 <code>JSONDecodeError</code>로 실패했다. <code>/api/history</code>도 각 보고서 읽기에 복구 처리가 없다.</p>
 <p>보고서 schema/버전을 검증하고 잘못된 항목은 격리하여 경고와 함께 건너뛰어야 한다. 가장 최근 정상 완료 작업을 복원하고 결과 파일 hash/존재 여부도 확인한다. 읽기 권한 없음·삭제된 결과·부분 저장·유효 JSON이지만 필수 필드 누락도 검사한다.</p>
 <h3>P1 마지막 단계 취소가 저장을 막지 못함</h3>
-<p><code>authoring_pipeline.py</code>는 stage 시작 전에만 cancel_event를 확인한다. PDF를 생략하고 문서 구조 검사 직후 취소 신호를 넣으면 <code>cancel_requested=true</code>인데 DOCX가 저장되고 <code>needs_review</code>가 반환됐다. 렌더링 단계 시작 전의 취소는 <code>except KdocError</code>에서 렌더 실패로 처리되어 최종 저장으로 이어질 수도 있다. 수동 편집 파이프라인에는 취소 연결이 없다.</p>
+<p><code>authoring_pipeline.py</code>는 stage 시작 전에만 cancel_event를 확인한다. PDF를 생략하고 문서 구조 검사 직후 취소 신호를 넣으면 <code>cancel_requested=true</code>인데 DOCX가 저장되고 <code>needs_review</code>가 반환됐다. 렌더링 단계 시작 전의 취소는 <code>except ZeroDocError</code>에서 렌더 실패로 처리되어 최종 저장으로 이어질 수도 있다. 수동 편집 파이프라인에는 취소 연결이 없다.</p>
 <p>취소를 별도 예외/상태로 전달하고 stage 종료 후·최종 저장 직전에 확인해야 한다. 이미 저장한 작업은 완료로 유지하고 그 이전 요청은 cancelled로 종결하는 경계를 정의한다. 모델/COM 실행 중 즉시 취소는 별도 worker 통신으로 지원한다. 취소 후 이전 결과를 바로 선택할 수 있어야 한다.</p>
 <h3>P1 PDF 검사 예외가 유효한 문서까지 소실시킴</h3>
-<p>렌더 실패 <code>KdocError</code>는 문서를 보존하지만, 뒤따르는 <code>check_pdf</code>의 예외는 파이프라인 전체 밖으로 전파된다. 검사 실패를 주입했을 때 <code>RuntimeError</code>가 발생했고 작성된 DOCX는 최종 폴더에 남지 않았다. HWP 변환 실패도 DOCX를 사용자에게 제공하지 못하는 경로다.</p>
+<p>렌더 실패 <code>ZeroDocError</code>는 문서를 보존하지만, 뒤따르는 <code>check_pdf</code>의 예외는 파이프라인 전체 밖으로 전파된다. 검사 실패를 주입했을 때 <code>RuntimeError</code>가 발생했고 작성된 DOCX는 최종 폴더에 남지 않았다. HWP 변환 실패도 DOCX를 사용자에게 제공하지 못하는 경로다.</p>
 <p>문서 생성·HWP 변환·PDF 생성·PDF 검사를 각각 성공/실패 상태와 산출물로 관리한다. 구조 검증을 통과한 DOCX는 보존하고 HWP/PDF 실패만 명확히 표시한다. 무결성 실패와 선택적 출력 실패는 구분한다. 디스크 부족·검사기 예외·변환 실패를 주입해 결과 보존을 검증한다.</p>
 <h3>P1 최초 설치와 기본 선택의 불일치</h3>
 <p>README 기본 설치는 <code>pip install .</code>로 기본 의존성만 설치한다. 화면 기본값은 HWP와 PDF 생성인데 필요한 <code>olefile</code>, <code>pywin32</code>, <code>psutil</code>, <code>PyMuPDF</code>는 render 추가 의존성이다. <code>validate_image</code>도 선택 의존성을 직접 import하여 없는 경우 일반 오류로 끝난다. 모델 호출 후에야 출력 환경 부재가 드러날 수 있다.</p>
@@ -324,7 +324,7 @@
 <p>화면은 파일당 12MiB를 허용하지만 서버 전체 요청 한도는 30MiB다. 두 파일이 각각 12MiB면 base64 본문만 약 32MiB가 되어 서버에서 거절된다. 파일별 12MiB 제한은 서버에서 독립적으로 검사하지 않는다.</p>
 <p>두 파일 합계와 base64 오버헤드를 기준으로 일관된 제한을 정의하고, 서버에서도 파일별 디코딩 크기를 검사한다. 경계 직전·직후와 두 파일 조합을 회귀 검사한다.</p>
 <h3>P2 저장과 개인정보 안내 불일치</h3>
-<p>README는 종료 시 임시 작업 정리와 종료 전 다운로드를 강조하지만 <code>main()</code>은 자동 작성 원문·초안·첨부·결과를 <code>~/.kdoc/jobs</code>에 계속 보관한다. 수동 편집 결과만 임시 저장이다. <code>sessionStorage</code>에도 메모가 저장된다. 보관 목록 UI는 있으나 삭제·보관기간·정리 기능은 없다.</p>
+<p>README는 종료 시 임시 작업 정리와 종료 전 다운로드를 강조하지만 <code>main()</code>은 자동 작성 원문·초안·첨부·결과를 <code>~/.zero-doc/jobs</code>에 계속 보관한다. 수동 편집 결과만 임시 저장이다. <code>sessionStorage</code>에도 메모가 저장된다. 보관 목록 UI는 있으나 삭제·보관기간·정리 기능은 없다.</p>
 <p>보관 위치와 대상, 수동/자동 작업의 차이를 화면과 README에 표시하고 작업 삭제·전체 정리·보관기간 옵션을 추가한다. 원문과 첨부를 포함한 삭제 범위를 명확히 하고 다운로드한 외부 사본까지 삭제한다고 약속하지 않는다.</p>
 <h3>P2 문서와 진단의 상태가 오래됨</h3>
 <p><code>docs/capabilities.md</code>, <code>docs/pipeline.md</code>, <code>docs/qa/README.md</code>에는 현재 구현된 HWP 변환·렌더링·안내표 삭제 일부가 미구현으로 남아 있다. <code>doctor</code>도 HWP 미지원이라고 출력한다. <code>THIRD_PARTY_NOTICES.md</code>는 외부 기관 문서를 포함하지 않는다고 하지만 assets에는 원본 HWP와 참조 DOCX가 있고 패키징 대상이다. 출처 파일 존재와 재배포 조건 확정은 별개다.</p>
@@ -384,7 +384,7 @@
 <pre><code class="language-powershell">$env:PYTHONPATH='src'
 python -m unittest discover -s tests -v
 python scripts/audit_implementation_review.py
-node --check src/kdoc/web/app.js
-python -m kdoc.cli doctor --json
+node --check src/zero_doc/web/app.js
+python -m zero_doc.cli doctor --json
 </code></pre>
 <p>기존 실증 참고: <a href="collected-form-audit.md">수집 서식 검수</a>, <a href="public-form-acceptance.md">공공기관 서식 검수</a>, <a href="resumed-review.md">기존 후속 검수</a>. 기존 결과의 성공·실패는 해당 입력과 당시 코드 범위의 관측으로 해석한다.</p></main></html>

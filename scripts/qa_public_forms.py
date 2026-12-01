@@ -8,13 +8,13 @@ import json
 import shutil
 from pathlib import Path
 from time import perf_counter
-from kdoc.authoring_pipeline import run_authoring_pipeline
-from kdoc.renderers.service import render_document
-from kdoc.hwp_bridge import _texts,_canonical
-from kdoc.hwp_bridge import convert_document
-from kdoc.draft_document import write_draft
-from kdoc.drafting import report_draft_risks
-from kdoc.package import sha
+from zero_doc.authoring_pipeline import run_authoring_pipeline
+from zero_doc.renderers.service import render_document
+from zero_doc.hwp_bridge import _texts,_canonical
+from zero_doc.hwp_bridge import convert_document
+from zero_doc.draft_document import write_draft
+from zero_doc.drafting import report_draft_risks
+from zero_doc.package import sha
 
 ROOT=Path(__file__).resolve().parents[1]
 CASES={'short_report':('official','public_report'),
@@ -36,7 +36,7 @@ def reflow(source, prior, output, form):
     write_draft(source,draft,output/'result.docx',form=form)
     conversion=convert_document(output/'result.docx',output/'result.hwp',verification_output=output/'result.hwpx')
     rendering=render_document(output/'result.hwpx',output/'preview','hancom',60)
-    from kdoc.public_form import FORM_PATH,form_info
+    from zero_doc.public_form import FORM_PATH,form_info
     report.update({'rendering':rendering,'conversions':[conversion],'form':form_info(form),
         'content_review':report_draft_risks(source,draft),'output_sha256':sha(output/'result.hwp'),
         'reflow':{'prior_report':str(prior/'report.json'),'new_model_calls':0,

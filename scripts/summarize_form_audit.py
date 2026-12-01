@@ -6,12 +6,12 @@ import re
 import zipfile
 import pymupdf
 from lxml import etree as E
-from kdoc.package import Package,sha,HP
-from kdoc.templates import fill_template
-from kdoc.hwp_bridge import _texts,_canonical
-from kdoc.hwpx_templates import simple_slot,leaf_texts
-from kdoc.package import inspected_text
-from kdoc.webapp import typed_source
+from zero_doc.package import Package,sha,HP
+from zero_doc.templates import fill_template
+from zero_doc.hwp_bridge import _texts,_canonical
+from zero_doc.hwpx_templates import simple_slot,leaf_texts
+from zero_doc.package import inspected_text
+from zero_doc.webapp import typed_source
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'examples/collection_audit/run1'

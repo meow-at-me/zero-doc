@@ -2,7 +2,7 @@
 requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 [project]
-name = "kdoc-refiner"
+name = "zero-doc"
 version = "0.1.0"
 description = "Korean document drafting and form filling for DOCX, HWPX and HWP"
 readme = "README.md"
@@ -12,9 +12,9 @@ dependencies = ["lxml>=5,<7", "pydantic>=2,<3"]
 [project.optional-dependencies]
 render = ["olefile>=0.47,<1", "PyMuPDF>=1.24,<2", "psutil>=5.9,<8", "pywin32>=306; sys_platform == 'win32'"]
 [project.scripts]
-kdoc = "kdoc.cli:main"
-kdoc-web = "kdoc.webapp:main"
+zero-doc = "zero_doc.cli:main"
+zero-doc-web = "zero_doc.webapp:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 [tool.setuptools.package-data]
-kdoc = ["web/*.html", "web/*.css", "web/*.js", "assets/*.docx", "assets/*.hwp", "assets/*.json"]
+zero_doc = ["web/*.html", "web/*.css", "web/*.js", "assets/*.docx", "assets/*.hwp", "assets/*.json"]

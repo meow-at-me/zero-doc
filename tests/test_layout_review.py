@@ -3,9 +3,9 @@ from pathlib import Path
 import unittest
 import pymupdf
 from lxml import etree as E
-from kdoc.draft_tables import make_table, q, section_box
-from kdoc.drafting import DraftBlock
-from kdoc.layout_review import compare_layout, page_geometry, table_border_crossings
+from zero_doc.draft_tables import make_table, q, section_box
+from zero_doc.drafting import DraftBlock
+from zero_doc.layout_review import compare_layout, page_geometry, table_border_crossings
 
 
 class FlowTests(unittest.TestCase):

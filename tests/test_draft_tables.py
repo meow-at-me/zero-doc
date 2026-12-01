@@ -1,7 +1,7 @@
 import copy
 import unittest
 from pydantic import ValidationError
-from kdoc.drafting import check_draft, report_draft_risks
+from zero_doc.drafting import check_draft, report_draft_risks
 
 
 class DraftTableTests(unittest.TestCase):
@@ -31,7 +31,7 @@ class DraftTableTests(unittest.TestCase):
             with self.assertRaises(ValidationError):check_draft(draft,'Lunch 30\nWater 50')
 
     def test_native_table_has_editable_cells_and_repeated_header(self):
-        from kdoc.draft_tables import make_table
+        from zero_doc.draft_tables import make_table
         block=check_draft(self.draft(),'Lunch 30\nWater 50').blocks[0]
         table=make_table(block)
         ns={'w':'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}

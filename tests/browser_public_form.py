@@ -4,7 +4,7 @@ from pathlib import Path
 import shutil
 import threading
 from playwright.sync_api import sync_playwright,expect
-from kdoc.webapp import create_server
+from zero_doc.webapp import create_server
 
 ROOT=Path(__file__).resolve().parents[1]
 server=create_server();threading.Thread(target=server.serve_forever,daemon=True).start()

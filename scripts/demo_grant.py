@@ -2,9 +2,9 @@
 from pathlib import Path
 import json
 from docx import Document
-from kdoc.services import Package, sha, KdocError
-from kdoc.templates import fill_template, validate_template
-from kdoc.hwpx_templates import leaf_texts, simple_slot
+from zero_doc.services import Package, sha, ZeroDocError
+from zero_doc.templates import fill_template, validate_template
+from zero_doc.hwpx_templates import leaf_texts, simple_slot
 
 root = Path(__file__).resolve().parents[1]
 d = root/'examples/grant_application'
@@ -58,7 +58,7 @@ probe=dict(plan);probe['slots']=[dict(slots[0],target_id='p-0328',expected_text=
 try:
     fill_template(src,ref,probe,dry_run=True)
     raise AssertionError('Complex cell should have been rejected')
-except KdocError as e: save('unsupported_probe.json',{'code':e.code,'message':e.message})
+except ZeroDocError as e: save('unsupported_probe.json',{'code':e.code,'message':e.message})
 save('source_manifest.json',{'source_url':'https://www.mss.go.kr/site/smba/ex/bbs/View.do?bcIdx=1069575&cbIdx=310',
     'title':'2026년 지역 첨단제조 스타트업 스케일업 창업기업 사업계획서 양식','publisher':'중소벤처기업부',
     'published_or_updated_at':'2026-07-03','accessed_at':'2026-11-06','file_name':ref.name,'format':'hwpx',

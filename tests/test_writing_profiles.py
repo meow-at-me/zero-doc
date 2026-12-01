@@ -4,8 +4,8 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 from pydantic import ValidationError
-from kdoc.drafting import build_authoring_prompt, check_draft, report_draft_risks, PROFILE_INSTRUCTIONS
-from kdoc.package import KdocError
+from zero_doc.drafting import build_authoring_prompt, check_draft, report_draft_risks, PROFILE_INSTRUCTIONS
+from zero_doc.package import ZeroDocError
 
 
 class WritingProfileTests(unittest.TestCase):
@@ -17,13 +17,13 @@ class WritingProfileTests(unittest.TestCase):
         self.assertEqual(report['warnings'][1]['values'],['30명','3개월'])
 
     def test_pipeline_publishes_content_warning_without_certifying_meaning(self):
-        from kdoc.authoring_pipeline import run_authoring_pipeline
-        from kdoc.drafting import DocumentDraft
+        from zero_doc.authoring_pipeline import run_authoring_pipeline
+        from zero_doc.drafting import DocumentDraft
         draft=DocumentDraft.model_validate({'document_type':'안내','title':'계획','blocks':[
             {'kind':'paragraph','text':'40명 참여','source_lines':[1]}]})
         with tempfile.TemporaryDirectory() as folder:
             output=Path(folder)/'result'
-            with patch('kdoc.authoring_pipeline.author_document',return_value=(draft,{'calls':1})):
+            with patch('zero_doc.authoring_pipeline.author_document',return_value=(draft,{'calls':1})):
                 report=run_authoring_pipeline('30명 참여 예정',output,output_format='docx',render=False)
             saved=json.loads((output/'report.json').read_text(encoding='utf-8'))
             self.assertEqual(saved['content_review']['status'],'warning')
@@ -42,7 +42,7 @@ class WritingProfileTests(unittest.TestCase):
                  'blocks':[{'kind':'bullet','text':'편한 신발 착용','source_lines':[4]}]}
         self.assertEqual(check_draft(draft, source).blocks[0].source_lines,[4])
         draft['blocks'][0]['source_lines']=[2]
-        with self.assertRaises(KdocError): check_draft(draft, source)
+        with self.assertRaises(ZeroDocError): check_draft(draft, source)
 
     def test_each_profile_has_distinct_audience_and_semantic_policy(self):
         for profile in PROFILE_INSTRUCTIONS:
@@ -57,7 +57,7 @@ class WritingProfileTests(unittest.TestCase):
 
     def test_unknown_profile_and_invalid_inputs_rejected(self):
         for profile,text in [('school','내용'),('auto',''),('auto','x'*12001)]:
-            with self.subTest(profile=profile),self.assertRaises(KdocError):
+            with self.subTest(profile=profile),self.assertRaises(ZeroDocError):
                 build_authoring_prompt(text,profile)
 
     def test_source_reference_is_strict_integer_not_boolean_or_coerced_string(self):
@@ -68,7 +68,7 @@ class WritingProfileTests(unittest.TestCase):
 
     def test_whitespace_document_rejected(self):
         draft={'document_type':'안내문','title':' ','blocks':[{'kind':'paragraph','text':'내용','source_lines':[1]}]}
-        with self.assertRaises(KdocError): check_draft(draft,'내용')
+        with self.assertRaises(ZeroDocError): check_draft(draft,'내용')
 
     def test_numeric_values_cannot_be_borrowed_from_unrelated_source_line(self):
         source='도시락 30개\n생수 50개'

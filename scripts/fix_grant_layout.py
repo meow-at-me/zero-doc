@@ -1,9 +1,9 @@
 """Apply a reviewed, explicit spacer-removal plan to the grant sample."""
 import json
 from pathlib import Path
-from kdoc.services import Package
-from kdoc.templates import fill_template, validate_template
-from kdoc.hwpx_templates import leaf_texts
+from zero_doc.services import Package
+from zero_doc.templates import fill_template, validate_template
+from zero_doc.hwpx_templates import leaf_texts
 
 root = Path(__file__).resolve().parents[1]
 d = root/'examples/grant_application'

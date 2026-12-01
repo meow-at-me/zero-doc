@@ -10,7 +10,7 @@ import pymupdf
 
 root = Path(__file__).resolve().parents[1]
 d = root/'examples/grant_application'
-temp = Path(tempfile.mkdtemp(prefix='kdoc_hwp_'))
+temp = Path(tempfile.mkdtemp(prefix='zero_doc_hwp_'))
 hwp = win32com.client.DispatchEx('HWPFrame.HwpObject')
 report = {'renderer': 'Hancom Hwp automation', 'files': {}}
 try:

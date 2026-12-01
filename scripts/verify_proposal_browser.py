@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import threading
 from playwright.sync_api import sync_playwright, expect
-from kdoc.webapp import create_server
+from zero_doc.webapp import create_server
 
 
 def verify(cycle):

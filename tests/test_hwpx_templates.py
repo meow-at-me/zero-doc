@@ -4,13 +4,13 @@ import tempfile
 import unittest
 import zipfile
 from lxml import etree as E
-from kdoc.services import Package, KdocError, HP, W, sha, inspected_text
-from kdoc.templates import fill_template, validate_template
+from zero_doc.services import Package, ZeroDocError, HP, W, sha, inspected_text
+from zero_doc.templates import fill_template, validate_template
 
 
 class HwpxTemplateTests(unittest.TestCase):
     def test_compact_only_repeated_spacers_between_filled_sections(self):
-        from kdoc.hwpx_templates import redundant_body_spacers
+        from zero_doc.hwpx_templates import redundant_body_spacers
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'form.hwpx'
             paragraphs = [
@@ -55,20 +55,20 @@ class HwpxTemplateTests(unittest.TestCase):
 
     def test_layout_preserves_explicit_page_break(self):
         self.add_spacer(page_break='1')
-        with self.assertRaises(KdocError) as ctx: fill_template(self.source,self.template,self.plan,self.out)
+        with self.assertRaises(ZeroDocError) as ctx: fill_template(self.source,self.template,self.plan,self.out)
         self.assertEqual(ctx.exception.code,'unsafe_layout_target')
         self.assertFalse(self.out.exists())
 
     def test_layout_cannot_delete_nonempty_or_protected(self):
         self.add_spacer('important')
-        with self.assertRaises(KdocError): fill_template(self.source,self.template,self.plan,self.out)
+        with self.assertRaises(ZeroDocError): fill_template(self.source,self.template,self.plan,self.out)
         self.plan['protected_node_ids'] = ['p-0001']
-        with self.assertRaises(KdocError) as ctx: fill_template(self.source,self.template,self.plan,self.out)
+        with self.assertRaises(ZeroDocError) as ctx: fill_template(self.source,self.template,self.plan,self.out)
         self.assertEqual(ctx.exception.code,'conflict')
 
     def test_layout_rejects_table_container(self):
         self.plan['hwpx_layout'] = [{'op':'remove_empty_paragraph','target_id':'p-0001','expected_text':''}]
-        with self.assertRaises(KdocError) as ctx: fill_template(self.source,self.template,self.plan,self.out)
+        with self.assertRaises(ZeroDocError) as ctx: fill_template(self.source,self.template,self.plan,self.out)
         self.assertEqual(ctx.exception.code,'unsafe_layout_target')
 
     def setUp(self):
@@ -97,28 +97,28 @@ class HwpxTemplateTests(unittest.TestCase):
 
     def test_ancestor_protection(self):
         self.plan['protected_node_ids'] = ['p-0001']
-        with self.assertRaises(KdocError) as ctx: fill_template(self.source, self.template, self.plan, self.out)
+        with self.assertRaises(ZeroDocError) as ctx: fill_template(self.source, self.template, self.plan, self.out)
         self.assertEqual(ctx.exception.code, 'conflict')
         self.assertFalse(self.out.exists())
 
     def test_rejects_lossy_run_mapping(self):
         self.plan['slots'][0]['run_texts'] = ['조건 삭제 ', '100원']
-        with self.assertRaises(KdocError) as ctx: fill_template(self.source, self.template, self.plan, self.out)
+        with self.assertRaises(ZeroDocError) as ctx: fill_template(self.source, self.template, self.plan, self.out)
         self.assertEqual(ctx.exception.code, 'run_mapping_mismatch')
 
     def test_requires_explicit_mixed_run_mapping(self):
         del self.plan['slots'][0]['run_texts']
-        with self.assertRaises(KdocError) as ctx: fill_template(self.source, self.template, self.plan, self.out)
+        with self.assertRaises(ZeroDocError) as ctx: fill_template(self.source, self.template, self.plan, self.out)
         self.assertEqual(ctx.exception.code, 'run_mapping_required')
 
     def test_stale_template(self):
         self.plan['template_sha256'] = '0'*64
-        with self.assertRaises(KdocError) as ctx: fill_template(self.source, self.template, self.plan, self.out)
+        with self.assertRaises(ZeroDocError) as ctx: fill_template(self.source, self.template, self.plan, self.out)
         self.assertEqual(ctx.exception.code, 'stale_plan')
 
     def test_unmapped_source(self):
         self.plan['slots'] = []
-        with self.assertRaises(KdocError) as ctx: fill_template(self.source, self.template, self.plan, self.out)
+        with self.assertRaises(ZeroDocError) as ctx: fill_template(self.source, self.template, self.plan, self.out)
         self.assertEqual(ctx.exception.code, 'unmapped_content')
 
     def test_dry_run_no_output(self):

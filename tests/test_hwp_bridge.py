@@ -7,8 +7,8 @@ import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch, MagicMock
-from kdoc.hwp_bridge import convert_document, _hwp_preflight, _execute_worker, _empty_hwp_script, _texts
-from kdoc.package import KdocError, sha
+from zero_doc.hwp_bridge import convert_document, _hwp_preflight, _execute_worker, _empty_hwp_script, _texts
+from zero_doc.package import ZeroDocError, sha
 
 SOURCE=Path(__file__).resolve().parents[1]/'examples/school_event/original.docx'
 
@@ -46,7 +46,7 @@ class HwpBridgeTests(unittest.TestCase):
         # A minimal genuine HWPX-like fixture exercises package/text checks, not Hancom.
         import zipfile
         from lxml import etree as E
-        from kdoc.package import Package
+        from zero_doc.package import Package
         ns='http://www.hancom.co.kr/hwpml/2011/section'
         hp='http://www.hancom.co.kr/hwpml/2011/paragraph'
         root=E.Element('{'+ns+'}sec')
@@ -61,7 +61,7 @@ class HwpBridgeTests(unittest.TestCase):
 
     def test_reopen_verified_output_and_source_unchanged(self):
         before=sha(SOURCE)
-        with patch('kdoc.hwp_bridge.sys.platform','win32'),patch('kdoc.hwp_bridge._execute_worker',side_effect=self.fake_worker):
+        with patch('zero_doc.hwp_bridge.sys.platform','win32'),patch('zero_doc.hwp_bridge._execute_worker',side_effect=self.fake_worker):
             report=convert_document(SOURCE,self.out,verification_output=self.folder/'reopened.hwpx')
         self.assertTrue(self.out.exists())
         self.assertEqual(sha(SOURCE),before)
@@ -78,17 +78,17 @@ class HwpBridgeTests(unittest.TestCase):
             next(e for e in root.iter() if e.tag.endswith('}t')).text='wrong fact'
             with zipfile.ZipFile(path,'w') as z:z.writestr('Contents/section0.xml',E.tostring(root))
             return report
-        with patch('kdoc.hwp_bridge.sys.platform','win32'),patch('kdoc.hwp_bridge._execute_worker',side_effect=altered):
-            with self.assertRaises(KdocError) as ctx:convert_document(SOURCE,self.out)
+        with patch('zero_doc.hwp_bridge.sys.platform','win32'),patch('zero_doc.hwp_bridge._execute_worker',side_effect=altered):
+            with self.assertRaises(ZeroDocError) as ctx:convert_document(SOURCE,self.out)
         self.assertEqual(ctx.exception.code,'conversion_text_changed')
         self.assertFalse(self.out.exists())
 
     def test_existing_output_and_invalid_deadline_refused(self):
         self.out.write_bytes(b'preserve')
-        with patch('kdoc.hwp_bridge.sys.platform','win32'),patch('kdoc.hwp_bridge._execute_worker') as worker:
-            with self.assertRaises(KdocError):convert_document(SOURCE,self.out)
+        with patch('zero_doc.hwp_bridge.sys.platform','win32'),patch('zero_doc.hwp_bridge._execute_worker') as worker:
+            with self.assertRaises(ZeroDocError):convert_document(SOURCE,self.out)
             for invalid in (0,True,301,float('nan')):
-                with self.assertRaises(KdocError):convert_document(SOURCE,self.folder/'other.hwpx',invalid)
+                with self.assertRaises(ZeroDocError):convert_document(SOURCE,self.folder/'other.hwpx',invalid)
             worker.assert_not_called()
         self.assertEqual(self.out.read_bytes(),b'preserve')
 
@@ -96,15 +96,15 @@ class HwpBridgeTests(unittest.TestCase):
         for bit in (1,2,3,4,7,8,9):
             header=bytearray(256);header[:17]=b'HWP Document File';struct.pack_into('<I',header,36,1<<bit)
             context=MagicMock();context.__enter__.return_value.openstream.return_value.read.return_value=bytes(header)
-            with patch('olefile.OleFileIO',return_value=context),self.assertRaises(KdocError) as ctx:_hwp_preflight('fake.hwp')
+            with patch('olefile.OleFileIO',return_value=context),self.assertRaises(ZeroDocError) as ctx:_hwp_preflight('fake.hwp')
             self.assertEqual(ctx.exception.code,'protected_document')
 
     def test_worker_timeout_cleans_only_recorded_backend(self):
         job={'work':str(self.folder),'lease':str(self.folder/'lease.json')}
         (self.folder/'progress.json').write_text(json.dumps({'stage':'reopen_output'}),encoding='utf-8')
-        with patch('kdoc.hwp_bridge.subprocess.Popen') as popen,patch('kdoc.hwp_bridge._cleanup_backend',return_value='owned') as cleanup:
+        with patch('zero_doc.hwp_bridge.subprocess.Popen') as popen,patch('zero_doc.hwp_bridge._cleanup_backend',return_value='owned') as cleanup:
             popen.return_value.wait.side_effect=[subprocess.TimeoutExpired('worker',1),0]
-            with self.assertRaises(KdocError) as ctx:_execute_worker(job,1)
+            with self.assertRaises(ZeroDocError) as ctx:_execute_worker(job,1)
             self.assertEqual(ctx.exception.code,'conversion_timeout')
             self.assertIn('reopen_output',ctx.exception.message)
             popen.return_value.kill.assert_called_once();cleanup.assert_called_once_with(job['lease'])

@@ -4,8 +4,8 @@ from docx import Document
 from docx.shared import Pt, Cm
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from kdoc.services import Package,sha
-from kdoc.templates import fill_template,validate_template
+from zero_doc.services import Package,sha
+from zero_doc.templates import fill_template,validate_template
 
 D=Path(__file__).resolve().parents[1]/'examples'/'school_event'
 def font(style,size,bold=False):

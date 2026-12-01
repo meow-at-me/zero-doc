@@ -3,8 +3,8 @@ import unittest
 import zipfile
 from pathlib import Path
 from lxml import etree as E
-from kdoc.package import HP, W, Package, KdocError, sha
-from kdoc.templates import fill_template, validate_template
+from zero_doc.package import HP, W, Package, ZeroDocError, sha
+from zero_doc.templates import fill_template, validate_template
 
 
 class GuidanceTests(unittest.TestCase):
@@ -34,7 +34,7 @@ class GuidanceTests(unittest.TestCase):
         self.plan['template_sha256'] = sha(self.template)
 
     def reject(self, code):
-        with self.assertRaises(KdocError) as ctx:
+        with self.assertRaises(ZeroDocError) as ctx:
             fill_template(self.source, self.template, self.plan, self.output)
         self.assertEqual(ctx.exception.code, code)
         self.assertFalse(self.output.exists())
@@ -72,8 +72,8 @@ class GuidanceTests(unittest.TestCase):
         self.assertFalse(self.output.exists())
 
     def test_inline_writer_keeps_all_tails_and_controls(self):
-        from kdoc.hwpx_inline import write_text
-        from kdoc.package import inspected_text
+        from zero_doc.hwpx_inline import write_text
+        from zero_doc.package import inspected_text
         t = E.fromstring(f'<hp:t xmlns:hp="{HP}">Old<hp:fwSpace/>tail</hp:t>')
         value = 'A\u3000B\u00a0C\nD\nE'
         write_text(t, value)
