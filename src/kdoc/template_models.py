@@ -38,6 +38,7 @@ class GuidanceTableRemoval(BaseModel):
     table_index: int = Field(default=0, ge=0)
     expected_text: str
     reason: str = Field(min_length=1)
+    join_following_page: bool = False
 
 
 class TemplatePlan(BaseModel):
@@ -49,5 +50,8 @@ class TemplatePlan(BaseModel):
     table_layout: list[TableLayout] = Field(default_factory=list)
     required_node_ids: list[str] = Field(default_factory=list)
     slots: list[Slot]
+    formula_cells: dict[str,str] = Field(default_factory=dict)
+    grow_mapped_rows: bool = False
+    compact_body_spacing: bool = False
     hwpx_layout: list[EmptyParagraphRemoval | GuidanceTableRemoval] = Field(default_factory=list)
 

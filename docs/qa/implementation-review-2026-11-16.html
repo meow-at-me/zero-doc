@@ -1,0 +1,390 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>kdoc implementation review</title><style>body{margin:0;background:#e9edf2;color:#203247;font:16px/1.8 "Malgun Gothic",sans-serif}header{background:#172e44;color:white;padding:15px 36px;font-size:14px;position:sticky;top:0}main{max-width:1120px;margin:28px auto;background:white;padding:40px 54px;box-shadow:0 4px 20px #172e4415}h1{font-size:32px;line-height:1.4;margin:0 0 25px}h2{font-size:23px;margin-top:45px;border-bottom:2px solid #dae3ed;padding-bottom:10px}h3{font-size:19px;color:#174e89;margin-top:32px}table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.6;margin:20px 0}th,td{border:1px solid #d4dce5;padding:11px 13px;text-align:left;vertical-align:top}th{background:#edf3fa}tr:nth-child(even){background:#fafbfd}code{background:#f0f3f7;font-size:13px;word-break:break-word}pre{padding:18px;background:#f0f3f7;overflow:auto}a{color:#185abb}strong{color:#153c67}@media(max-width:800px){main{padding:24px;margin:12px}table{font-size:12px}}</style><header>KDOC ? IMPLEMENTATION REVIEW ? 2026.11.16</header><main><h1>kdoc 구현 현황과 개선 계획</h1>
+<p>기준일: 2026년 11월 16일. 기준은 커밋 <code>59fbcbd</code>에 기존 미커밋 변경과 미추적 파일을 포함한 현재 작업 트리다. 코드·테스트·개발 문서·화면의 실행 경로를 대조했다. 별도 확정 PRD가 없어 README와 기존 QA 문서에 나타난 기능을 요구사항 기준으로 삼았다. 이 보고서는 검수와 후속 구현 제안이며 제품 코드 수정 완료 보고서가 아니다.</p>
+<p>현재 제품은 <strong>명시적으로 지정한 위치에 내용을 넣는 문서 편집 엔진과 기본 서식 자동 작성 흐름이 구현된 로컬 도구</strong>다. 임의 기관 서식에 대한 자동 매핑, 의미 보존 판정, 일반적인 페이지 자동 보정까지 완료된 제품은 아니다. 구조 무결성 검사와 제출 품질 판정을 분리해야 한다.</p>
+<h2>검증 결과</h2>
+<table>
+<thead>
+<tr>
+<th>검사</th>
+<th>이번 결과</th>
+<th>해석 범위</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PYTHONPATH=src python -m unittest discover -s tests -v</code></td>
+<td>136개 통과, 26.838초</td>
+<td>합성 문서와 테스트 대역을 포함한 회귀 검사. 실제 모델·Office 전체 경로의 보증은 아님</td>
+</tr>
+<tr>
+<td><code>node --check src/kdoc/web/app.js</code></td>
+<td>통과</td>
+<td>JavaScript 구문 검사</td>
+</tr>
+<tr>
+<td><code>git diff --check</code></td>
+<td>통과, 줄바꿈 변환 경고만 발생</td>
+<td>기존 변경 포함 공백 검사</td>
+</tr>
+<tr>
+<td>Chromium 수동 입력 경로</td>
+<td>서식 선택 → 업로드 → 계획 불러오기 → 생성 → 다운로드 통과</td>
+<td>저장소 학교 행사 예제, PDF 생략. 내려받은 DOCX 재파싱 성공</td>
+</tr>
+<tr>
+<td>브라우저 390×844 화면</td>
+<td>가로 넘침 없음, JS 오류 없음</td>
+<td>위 수동 흐름의 화면. 모든 표·장문·접근성 보증은 아님</td>
+</tr>
+<tr>
+<td>오프라인 경계 재현</td>
+<td>아래 5건 모두 확인</td>
+<td>별도 재현 스크립트 제공</td>
+</tr>
+<tr>
+<td><code>doctor --json</code></td>
+<td>Word·한글 실행 파일 탐지</td>
+<td>여전히 HWP를 <code>not_supported</code>로 표시</td>
+</tr>
+<tr>
+<td>실제 Word 출력</td>
+<td>합성 DOCX → PDF 1쪽, <code>needs_review</code></td>
+<td>단순 영문 제목/본문 표본. 최종 페이지 시각 품질 판정은 하지 않음</td>
+</tr>
+<tr>
+<td>실제 한글 변환과 출력</td>
+<td>DOCX → HWP 저장·재열기 → HWPX 왕복 텍스트 통과 → PDF 1쪽</td>
+<td>같은 합성 표본, 실제 COM 실행. 임의 서식의 변환 충실도 보증은 아님</td>
+</tr>
+</tbody>
+</table>
+<p>외부 모델은 이번 검사에서 호출하지 않았다. 실제 모델의 한국어 작성 품질·현재 로그인 상태·계정별 실행 호환성은 미검증이다. 기존 수집 서식 검수 기록은 참고 근거이며 이번 재실행 결과와 구분한다. 전체 OOXML/OWPML 스키마 검증, 모든 페이지의 시각 검수, 부하·침투 검사는 완료 판정에 포함하지 않는다.</p>
+<h2>구현된 부분</h2>
+<p>여기서 구현은 아래 명시 범위의 실행 경로가 존재한다는 뜻이다. 조건부 기능의 범위를 임의 문서 전체로 확대하지 않는다.</p>
+<table>
+<thead>
+<tr>
+<th>영역</th>
+<th>구현 상태와 범위</th>
+<th>근거</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DOCX/HWPX 읽기</td>
+<td>ZIP/XML 파싱, 문단 ID·위치·텍스트·편집 가능 여부, HWPX spine 순서</td>
+<td><code>package.py</code>, <code>test_core_package.py</code></td>
+</tr>
+<tr>
+<td>입력 방어</td>
+<td>크기·항목 수 제한, 경로 탈출·중복 ZIP·DOCTYPE 거부, 서명·제한 문서 차단</td>
+<td><code>package.py</code>, <code>test_engine.py</code></td>
+</tr>
+<tr>
+<td>부분 조회</td>
+<td>요약, ID 선택, offset/limit, compact 출력</td>
+<td><code>cli.py</code>, <code>test_inspect_cost.py</code></td>
+</tr>
+<tr>
+<td>텍스트 패치</td>
+<td>최상위 단일 텍스트 run 문단 교체, 원문 hash·expected_text·보호 ID 검사</td>
+<td><code>services.py</code>, <code>models.py</code>, <code>test_core_patch.py</code></td>
+</tr>
+<tr>
+<td>결과 검증</td>
+<td>변경할 XML을 재구성하여 대조, 비변경 part 보존, 기존 출력 덮어쓰기 방지</td>
+<td><code>services.py</code>, <code>atomic_io.py</code></td>
+</tr>
+<tr>
+<td>DOCX 서식 입력</td>
+<td>단순 DOCX 원문을 명시 슬롯에 입력, 한 슬롯으로 여러 문단 확장, 필수 미입력 보고</td>
+<td><code>templates.py</code>, <code>test_templates.py</code></td>
+</tr>
+<tr>
+<td>DOCX 제한적 배치</td>
+<td>표 inline 전환, 행 최소 높이, 최상위 표 앞 쪽 나누기</td>
+<td><code>templates.py</code>, <code>test_template_audit.py</code></td>
+</tr>
+<tr>
+<td>HWPX 서식 입력</td>
+<td>DOCX 원문과 일대일 매핑, 빈 셀·혼합 run 명시 매핑·검정 글자 스타일 복제</td>
+<td><code>hwpx_templates.py</code>, <code>hwpx_styles.py</code></td>
+</tr>
+<tr>
+<td>HWPX 제한적 삭제</td>
+<td>빈 최상위 문단 삭제, 전체 expected_text로 특정 직접 안내표 삭제, 보호·필수·매핑 충돌 차단</td>
+<td><code>hwpx_inline.py</code>, <code>test_hwpx_guidance.py</code></td>
+</tr>
+<tr>
+<td>편집 파이프라인</td>
+<td>입력 사본 → 조회 → dry-run → 적용 → 검증 → 선택적 렌더링 → 보고서와 결과 저장</td>
+<td><code>pipeline.py</code>, <code>test_pipeline.py</code></td>
+</tr>
+<tr>
+<td>자동 작성</td>
+<td>Codex CLI 1회 호출, 12,000자 제한, 구조화 초안, 문서 유형별 프롬프트</td>
+<td><code>authoring.py</code>, <code>drafting.py</code></td>
+</tr>
+<tr>
+<td>초안 구조</td>
+<td>제목·문단·소제목·목록·2~6열/최대 40행 표, 원문 줄 참조</td>
+<td><code>drafting.py</code>, <code>test_draft_tables.py</code></td>
+</tr>
+<tr>
+<td>기본 서식</td>
+<td>일반 안내, 공공기관 내부 보고, 가정통신문, 대외 공문 작성기</td>
+<td><code>draft_document.py</code>, <code>public_form.py</code>, <code>school_notice.py</code>, <code>official_letter.py</code></td>
+</tr>
+<tr>
+<td>이미지</td>
+<td>사용자 제공 PNG/JPEG 한 장을 본문 끝에 배치, 크기 제한</td>
+<td><code>document_media.py</code></td>
+</tr>
+<tr>
+<td>내용 위험 신호</td>
+<td>인용 줄별 숫자 누락·추가, 조건·부정·불확실성 어휘 경고</td>
+<td><code>drafting.py</code>, <code>test_writing_profiles.py</code></td>
+</tr>
+<tr>
+<td>HWP 변환</td>
+<td>Windows 한글로 HWP/DOCX/HWPX 변환, 재열기·HWPX 왕복, 공백 정규화 텍스트 대조</td>
+<td><code>hwp_bridge.py</code>, <code>hwp_conversion_worker.py</code></td>
+</tr>
+<tr>
+<td>PDF 렌더링</td>
+<td>Word DOCX·한글 HWPX 출력, 전용 worker·마감 시간·소유 프로세스 정리·PDF/PNG 생성</td>
+<td><code>renderers/</code>, <code>test_renderers.py</code></td>
+</tr>
+<tr>
+<td>PDF 내용 검사</td>
+<td>자동 작성 초안의 텍스트 존재, 빈 쪽 후보, 페이지 밖 텍스트 검사</td>
+<td><code>output_checks.py</code></td>
+</tr>
+<tr>
+<td>웹 수동 입력</td>
+<td>파일·텍스트 입력, 문단 검색·연결·보호, 계획 불러오기, 결과 다운로드</td>
+<td><code>webapp.py</code>, <code>web/app.js</code></td>
+</tr>
+<tr>
+<td>웹 자동 작성</td>
+<td>서식·유형·출력 형식 선택, 진행 단계, PDF 쪽 이동, 초안/표 셀 수정 후 모델 없이 재출력</td>
+<td><code>authoring_pipeline.py</code>, <code>web/app.js</code></td>
+</tr>
+<tr>
+<td>저장 이력</td>
+<td>기본 실행 시 <code>~/.kdoc/jobs</code>에 자동 작성 작업 저장, 재시작 시 최근 작업 복원</td>
+<td><code>webapp.py</code>, <code>test_workflow_recovery.py</code></td>
+</tr>
+<tr>
+<td>로컬 웹 접근 제어</td>
+<td>loopback 바인딩, Host/Origin/token 검사, CSP, 다운로드 경로 검사</td>
+<td><code>webapp.py</code>, <code>test_webapp.py</code></td>
+</tr>
+</tbody>
+</table>
+<h2>부분 구현과 미구현</h2>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>현황</th>
+<th>구현 방향</th>
+<th>완료 판정 기준</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>분석 기능의 제품 연결</td>
+<td><code>analysis.py</code>에 비교·위험·서식 후보 함수 존재. 공개 CLI·웹과 미연결, 전용 테스트도 없음</td>
+<td>compare/review/analyze-template 서비스와 명령, 읽기 전용 비교 화면 추가. 실제 mapping 우선 사용</td>
+<td>문단 이동·중복·삭제에서 추론과 확정 연결을 구분하고 위험 근거를 표시</td>
+</tr>
+<tr>
+<td>자동 슬롯 추천</td>
+<td>미구현. 빈 셀·보호 후보는 휴리스틱만 존재</td>
+<td>서식별 필드 ID·역할·필수·자료형·용량을 정의하고 원본 hash에 연결. 후보 제시 후 사용자 확정</td>
+<td>보호란 자동 수정 없음, 근거 없는 매핑은 대기, 수정 계획 export 가능</td>
+</tr>
+<tr>
+<td>복합 원문 이동</td>
+<td>표·이미지·필드·하이퍼링크·별도 story가 있는 원문은 거절</td>
+<td>문서 구조 모델과 관계 ID/미디어/번호 정의 복사 지원을 순차 추가</td>
+<td>텍스트·개체 수·관계 무결성·응용프로그램 재열기·렌더링 모두 검증</td>
+</tr>
+<tr>
+<td>임의 표 편집</td>
+<td>표 생성과 기존 단순 셀 채우기는 가능. 병합·중첩·반복 표의 일반 구조 변경은 없음</td>
+<td>읽기 전용 표 구조 분석부터 시작, 반복 행을 선언한 서식만 확장</td>
+<td>병합 좌표·스타일·보호 범위 보존, 장문·쪽 경계 fixture 통과</td>
+</tr>
+<tr>
+<td>안내문 자동 판별·삭제</td>
+<td>명시 안내표 삭제는 구현. 의미 기반 자동 삭제는 없음</td>
+<td>안내·예시·고정 문구를 서식 정의에서 분리, 삭제 계획과 원문 대조 제공</td>
+<td>데이터 표·필수 항목 오삭제 없음, 불명확한 표는 보존</td>
+</tr>
+<tr>
+<td>의미 보존</td>
+<td>숫자·어휘 신호만 구현. 제목·대상별 수량 연결·의미 재서술은 불완전</td>
+<td>제목/필드 근거 추가, 수량·단위·대상·조건의 구조화 검증. 모델 검토는 보조 판정으로 분리</td>
+<td>수치 교환·부정 반전·조건 삭제·허구 제목 반례를 잡고 미검증 범위 명시</td>
+</tr>
+<tr>
+<td>예산·정산 계산</td>
+<td>원시 문자열 표만 있음. 합계·비율·인원×단가 검증 없음</td>
+<td>Decimal 기반 값·단위·반올림·산식 모델, 입력값과 계산값 분리</td>
+<td>불일치 경고와 항목별 근거 제공, 원문 수치를 묵시적으로 수정하지 않음</td>
+</tr>
+<tr>
+<td>레이아웃 자동 최적화</td>
+<td>일부 고정 규칙만 있음. 글꼴 대체·겹침·행 잘림·회신 블록 분리 일반 검사는 없음</td>
+<td>필드 용량, 묶음 유지, 기준/결과 쪽수·텍스트 좌표 비교. 제한 횟수의 배치 재시도</td>
+<td>초과 입력을 검토 필요로 표시, 숫자 축소·삭제 없이 보정, Word/한글 별도 합격</td>
+</tr>
+<tr>
+<td>PDF 입력</td>
+<td>미지원</td>
+<td>1차는 텍스트/표 후보 추출과 OCR 검토용으로 제한. 편집 가능한 원본 확보를 우선</td>
+<td>추출 신뢰도·원본 페이지 근거 제시, 원본 서식 완전 재현으로 오인시키지 않음</td>
+</tr>
+<tr>
+<td>HWP 일관된 진입점</td>
+<td>웹에서 변환은 하지만 CLI 직접 입력/convert 명령 없음. HWP 원문을 HWPX로 바꾸어도 서식 입력기의 DOCX 원문 조건과 충돌</td>
+<td>공통 입력 정규화 서비스와 역할별 지원표, convert CLI, 변환 후 편집 가능성 사전 검사</td>
+<td>선택 가능한 형식이 실제 작업 끝까지 연결되거나 시작 전에 제한 사유 표시</td>
+</tr>
+<tr>
+<td>취소·복구</td>
+<td>단계 전 취소 확인, 자동 작성 완료 이력 저장만 구현</td>
+<td>작업 상태 모델, 단계 후·저장 직전 취소 검사, worker 취소 신호, 손상 이력 격리</td>
+<td>마지막 단계 취소·실패 후 이전 작업 복원·서버 재시작 시 일관된 상태</td>
+</tr>
+<tr>
+<td>편집기 확장</td>
+<td>텍스트/셀 값 수정만 가능</td>
+<td>블록 추가·삭제·이동, 행/열 편집, needs_input 해결, 출처 줄 수정</td>
+<td>구조 변경 후 schema·원문 근거·표 형상 재검증</td>
+</tr>
+<tr>
+<td>사용자 서식 관리</td>
+<td>파일 선택만 가능</td>
+<td>서식 등록·버전·hash·필드 정의와 승인 상태를 로컬 저장</td>
+<td>원본 변경 시 기존 계획 재사용 거부, 서식별 회귀 샘플</td>
+</tr>
+<tr>
+<td>모델 제공자 선택</td>
+<td>Codex CLI 전용</td>
+<td>필요 시 provider 인터페이스, 동일 초안 계약·오류·timeout·사용량 메타데이터 적용</td>
+<td>제공자별 contract 테스트와 개인정보 전송 표시 일치</td>
+</tr>
+<tr>
+<td>MCP</td>
+<td>서버/도구 노출 미구현</td>
+<td>안정화된 inspect/plan/dry-run/apply/validate를 얇은 adapter로 노출</td>
+<td>CLI와 동일 보호·경로·오류 계약, 별도 편집 엔진 중복 없음</td>
+</tr>
+<tr>
+<td>LibreOffice</td>
+<td>발견만 함, 렌더러 없음</td>
+<td>요구가 확정되면 선택적 backend로 추가하고 출력 품질을 독립 측정</td>
+<td>Word/한글과 동등한 레이아웃이라고 가정하지 않고 자체 기준 통과</td>
+</tr>
+<tr>
+<td>배포·운영</td>
+<td>pyproject와 진입점은 존재. 확인한 트리에 CI workflow·lockfile·코드 LICENSE 없음</td>
+<td>개발/테스트 의존성 명시, wheel 설치 검사, 라이선스/번들 출처 정리, CI</td>
+<td>깨끗한 환경에서 설치·기본 실행·옵션 기능 오류 안내·패키지 asset 검사 통과</td>
+</tr>
+</tbody>
+</table>
+<h2>우선 수정할 결함</h2>
+<p>P1은 문서 내용 또는 작업 신뢰성에 영향을 주어 기능 확장 전에 수정할 항목이다. P2는 지원 범위·사용성·유지보수의 개선 항목이다. 실제 악용이 확인되지 않은 문제를 보안 취약점으로 단정하지 않는다.</p>
+<h3>P1 가정통신문 회신란의 잘못된 생성</h3>
+<p><code>school_notice.py:frame_school_notice</code>는 원문에 <code>동의서</code>와 <code>제출</code>이 있으면 회신란을 추가한다. <strong>“동의서 제출은 필요하지 않습니다.”</strong>로 실행해도 회신란과 동의/미동의 선택지가 생성됐다. 원문을 보존하는 본문과 별도로 서식 단계가 반대 행동을 유도할 수 있다.</p>
+<p>문자열 포함 조건을 없애고 <code>response_required</code>, 선택지, 제출 대상/기한과 근거 줄을 구조화해야 한다. 불명확하면 회신란을 만들지 않고 확인 항목으로 남긴다. 긍정·부정·조건부·타 행사 인용·복수 학교 이름 입력을 회귀 사례로 추가한다. 학교명도 최초 정규식 일치가 발신 학교임을 보장하지 않으므로 별도 필드 확인이 필요하다.</p>
+<h3>P1 제목의 허구 숫자를 검사하지 않음</h3>
+<p><code>drafting.py:draft_fragments</code>에 제목이 없다. 원문 <code>30 people</code>, 본문 <code>30 people</code>, 제목 <code>900 people approved</code>로 검사하면 <code>status=pass</code>, 경고 0개다. 의미 검증 완료라고 보고하지는 않지만 사용자에게 필요한 위험 경고가 빠진다.</p>
+<p>제목에도 원문 근거를 부여하고 숫자·기관명·확정 표현 검사를 적용한다. 제목이 요약이라는 이유로 별도 사실을 추가하지 못하도록 한다. 같은 줄 안의 숫자 교환은 집합 비교로 탐지하기 어려우므로 항목별 값 비교도 추가한다.</p>
+<h3>P1 저장 이력 하나의 손상으로 서버 시작 실패</h3>
+<p><code>webapp.py:LocalServer.__init__/restore</code>가 최근 <code>report.json</code>을 예외 격리 없이 읽는다. 파일 내용이 <code>{</code>인 이력을 만들면 <code>create_server</code>가 <code>JSONDecodeError</code>로 실패했다. <code>/api/history</code>도 각 보고서 읽기에 복구 처리가 없다.</p>
+<p>보고서 schema/버전을 검증하고 잘못된 항목은 격리하여 경고와 함께 건너뛰어야 한다. 가장 최근 정상 완료 작업을 복원하고 결과 파일 hash/존재 여부도 확인한다. 읽기 권한 없음·삭제된 결과·부분 저장·유효 JSON이지만 필수 필드 누락도 검사한다.</p>
+<h3>P1 마지막 단계 취소가 저장을 막지 못함</h3>
+<p><code>authoring_pipeline.py</code>는 stage 시작 전에만 cancel_event를 확인한다. PDF를 생략하고 문서 구조 검사 직후 취소 신호를 넣으면 <code>cancel_requested=true</code>인데 DOCX가 저장되고 <code>needs_review</code>가 반환됐다. 렌더링 단계 시작 전의 취소는 <code>except KdocError</code>에서 렌더 실패로 처리되어 최종 저장으로 이어질 수도 있다. 수동 편집 파이프라인에는 취소 연결이 없다.</p>
+<p>취소를 별도 예외/상태로 전달하고 stage 종료 후·최종 저장 직전에 확인해야 한다. 이미 저장한 작업은 완료로 유지하고 그 이전 요청은 cancelled로 종결하는 경계를 정의한다. 모델/COM 실행 중 즉시 취소는 별도 worker 통신으로 지원한다. 취소 후 이전 결과를 바로 선택할 수 있어야 한다.</p>
+<h3>P1 PDF 검사 예외가 유효한 문서까지 소실시킴</h3>
+<p>렌더 실패 <code>KdocError</code>는 문서를 보존하지만, 뒤따르는 <code>check_pdf</code>의 예외는 파이프라인 전체 밖으로 전파된다. 검사 실패를 주입했을 때 <code>RuntimeError</code>가 발생했고 작성된 DOCX는 최종 폴더에 남지 않았다. HWP 변환 실패도 DOCX를 사용자에게 제공하지 못하는 경로다.</p>
+<p>문서 생성·HWP 변환·PDF 생성·PDF 검사를 각각 성공/실패 상태와 산출물로 관리한다. 구조 검증을 통과한 DOCX는 보존하고 HWP/PDF 실패만 명확히 표시한다. 무결성 실패와 선택적 출력 실패는 구분한다. 디스크 부족·검사기 예외·변환 실패를 주입해 결과 보존을 검증한다.</p>
+<h3>P1 최초 설치와 기본 선택의 불일치</h3>
+<p>README 기본 설치는 <code>pip install .</code>로 기본 의존성만 설치한다. 화면 기본값은 HWP와 PDF 생성인데 필요한 <code>olefile</code>, <code>pywin32</code>, <code>psutil</code>, <code>PyMuPDF</code>는 render 추가 의존성이다. <code>validate_image</code>도 선택 의존성을 직접 import하여 없는 경우 일반 오류로 끝난다. 모델 호출 후에야 출력 환경 부재가 드러날 수 있다.</p>
+<p>작성 전에 기능별 실행 가능성을 검사하고 설치되지 않은 출력은 비활성화하거나 DOCX/PDF 생략을 기본값으로 선택한다. 이미지 누락 의존성은 구체적인 설치 안내로 변환한다. 기본 설치와 render 설치를 별도의 깨끗한 환경에서 시험한다.</p>
+<h3>P2 입력 UI와 엔진 지원 범위 불일치</h3>
+<p><code>web/app.js</code>는 같은 대상에 여러 원문을 연결할 수 있지만 HWPX 엔진은 일대일만 허용한다. 파일 입력은 HWP/HWPX 원문을 허용하지만 서식 입력기는 단순 DOCX 원문을 요구한다. 혼합 run 입력·필수 슬롯 지정·안내표 삭제·배치 계획은 일반 UI에서 만들 수 없다. 사용자는 연결을 끝낸 뒤 실패할 수 있다.</p>
+<p>inspect 응답에 patch 가능 여부와 template slot 가능 여부를 별도로 제공하고, 형식별 허용 작업을 UI가 사용해야 한다. HWPX 중복 연결을 사전에 막고 혼합 run의 추가 설정을 안내한다. 기존 plan JSON 불러오기와 새 계획 다운로드도 제공한다.</p>
+<h3>P2 업로드 제한의 모순</h3>
+<p>화면은 파일당 12MiB를 허용하지만 서버 전체 요청 한도는 30MiB다. 두 파일이 각각 12MiB면 base64 본문만 약 32MiB가 되어 서버에서 거절된다. 파일별 12MiB 제한은 서버에서 독립적으로 검사하지 않는다.</p>
+<p>두 파일 합계와 base64 오버헤드를 기준으로 일관된 제한을 정의하고, 서버에서도 파일별 디코딩 크기를 검사한다. 경계 직전·직후와 두 파일 조합을 회귀 검사한다.</p>
+<h3>P2 저장과 개인정보 안내 불일치</h3>
+<p>README는 종료 시 임시 작업 정리와 종료 전 다운로드를 강조하지만 <code>main()</code>은 자동 작성 원문·초안·첨부·결과를 <code>~/.kdoc/jobs</code>에 계속 보관한다. 수동 편집 결과만 임시 저장이다. <code>sessionStorage</code>에도 메모가 저장된다. 보관 목록 UI는 있으나 삭제·보관기간·정리 기능은 없다.</p>
+<p>보관 위치와 대상, 수동/자동 작업의 차이를 화면과 README에 표시하고 작업 삭제·전체 정리·보관기간 옵션을 추가한다. 원문과 첨부를 포함한 삭제 범위를 명확히 하고 다운로드한 외부 사본까지 삭제한다고 약속하지 않는다.</p>
+<h3>P2 문서와 진단의 상태가 오래됨</h3>
+<p><code>docs/capabilities.md</code>, <code>docs/pipeline.md</code>, <code>docs/qa/README.md</code>에는 현재 구현된 HWP 변환·렌더링·안내표 삭제 일부가 미구현으로 남아 있다. <code>doctor</code>도 HWP 미지원이라고 출력한다. <code>THIRD_PARTY_NOTICES.md</code>는 외부 기관 문서를 포함하지 않는다고 하지만 assets에는 원본 HWP와 참조 DOCX가 있고 패키징 대상이다. 출처 파일 존재와 재배포 조건 확정은 별개다.</p>
+<p>현재 지원표를 하나의 기준으로 관리하고 과거 실험 문서는 당시 기록임을 표시한다. 진단은 설치 발견·실제 구동·입력 지원·출력 지원을 나눈다. 배포에 불필요한 원본 포함 여부와 각 asset 출처/사용 조건을 확인한 뒤 notices와 package-data를 맞춘다. <code>templates.py</code>에 남은 <code>?</code> 형태 오류 메시지도 복원한다.</p>
+<h3>P2 브라우저 회귀 스크립트의 노후화</h3>
+<p><code>tests/browser_smoke.py</code>는 기본 상태에서 비활성화된 source-mode를 먼저 선택한다. 실제 화면에서 disabled임을 확인했다. 브라우저 스크립트들은 현재 없는 <code>완성 문서</code> 버튼을 찾지만 현재 라벨은 <code>검토용 문서 내려받기</code>다. 일반 unittest 발견 패턴에 이 스크립트는 포함되지 않으므로 136개 통과로 브라우저 회귀까지 통과했다고 볼 수 없다.</p>
+<p>화면 순서를 고치고 안정적인 test ID/접근성 이름을 사용한다. 외부 모델 없는 브라우저 회귀를 기본 CI에, 실제 모델·Office 검사는 선택 실행으로 분리한다. 이번 검수에서는 현재 UI 순서와 실제 다운로드 버튼을 사용하는 별도 Chromium 흐름으로 수동 파이프라인을 확인했다.</p>
+<h3>P2 렌더링과 자원 관리 보강</h3>
+<p>렌더러 lock은 프로세스 비정상 종료 후 남을 수 있으며 자동 복구가 없다. timeout 처리에서 progress JSON을 먼저 읽기 때문에 읽는 순간 부분 쓰기 상태이면 정리 전에 예외가 날 가능성이 있다. 이 항목은 코드상 경로이며 이번에 경쟁 상태를 재현하지는 않았다. PDF는 파일 크기/쪽수 제한은 있지만 페이지 크기에 따른 raster 메모리 제한이 없다.</p>
+<p>lock에 PID·시작 시각을 기록하고 죽은 소유자만 복구한다. 진행 기록은 원자 저장하고 읽기 실패와 무관하게 finally에서 소유 프로세스를 정리한다. 페이지 픽셀 수·전체 이미지 예산과 검사 시간 제한을 둔다. 출력 충실도 검사는 현재 본문 텍스트 중심이므로 그림·머리말·각주·필드·글꼴·표 구조를 별도 검사해야 한다.</p>
+<h2>구현 순서와 완료 기준</h2>
+<table>
+<thead>
+<tr>
+<th>순서</th>
+<th>작업 묶음</th>
+<th>완료 기준</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>P1 내용 오류·취소·복원·산출물 보존·환경 사전 검사</td>
+<td>위 재현 반례가 수정 후 회귀 테스트로 통과하고 기존 136개 유지</td>
+</tr>
+<tr>
+<td>2</td>
+<td>기능 지원표·문서·입력 UI·업로드 제한·브라우저 회귀 정합성</td>
+<td>처음 설치한 사용자가 지원되지 않는 작업을 끝까지 진행하지 않음. 수동/자동 흐름과 재시작/실패 복구 브라우저 검사 통과</td>
+</tr>
+<tr>
+<td>3</td>
+<td>공통 작업 상태/산출물·보고서 schema, 분석 화면 연결</td>
+<td>두 파이프라인이 동일한 실패·취소·부분 성공 계약을 사용. 비교 결과에서 원문/결과 근거 확인 가능</td>
+</tr>
+<tr>
+<td>4</td>
+<td>네 가지 대표 서식의 필드 정의와 작성 검증</td>
+<td>가정통신문·대외 공문·내부 보고·사업계획서별 필수/고정/안내/반복/용량 및 근거 규칙 완료</td>
+</tr>
+<tr>
+<td>5</td>
+<td>표 구조·계산·레이아웃 품질 확장</td>
+<td>짧은/긴/최대 표·부정/조건·예산 오류·첨부 포함 자료를 Word/한글 각각 재열기 및 최종 페이지 검사</td>
+</tr>
+<tr>
+<td>6</td>
+<td>패키징·운영·선택적 외부 연동</td>
+<td>깨끗한 설치, 보관/삭제 정책, asset 출처, CI, 재현 가능한 릴리스 검사. MCP/다른 제공자는 안정된 서비스 위에 추가</td>
+</tr>
+</tbody>
+</table>
+<p>모듈 개선은 기존 Package와 편집 adapter를 유지하면서 진행한다. <code>draft_document.py</code>가 웹 모듈의 <code>typed_source</code>를 import하는 역방향 의존을 공통 DOCX 생성 유틸리티로 옮기고, 웹 요청 처리·작업 저장소·작업 실행 책임을 분리한다. 먼저 동작 계약 테스트를 확보하고 긴 단일행 코드와 중복 XML 생성 코드를 읽기 쉬운 함수로 정리한다. 대규모 재작성보다 재현된 실패를 기준으로 작은 변경을 이어가는 편이 적합하다.</p>
+<h2>재현 자료</h2>
+<p>오프라인 반례: <a href="../../scripts/audit_implementation_review.py">audit_implementation_review.py</a>. 기존 작업 폴더나 외부 모델을 사용하지 않고 임시 폴더에서 실행한다. 현재 결함을 관찰하는 감사 스크립트이므로 종료 코드 0은 제품 합격을 의미하지 않는다.</p>
+<p>이번 오프라인 실행 결과: <a href="implementation-review-2026-11-16-probes.json">implementation-review-2026-11-16-probes.json</a>.</p>
+<pre><code class="language-powershell">$env:PYTHONPATH='src'
+python -m unittest discover -s tests -v
+python scripts/audit_implementation_review.py
+node --check src/kdoc/web/app.js
+python -m kdoc.cli doctor --json
+</code></pre>
+<p>기존 실증 참고: <a href="collected-form-audit.md">수집 서식 검수</a>, <a href="public-form-acceptance.md">공공기관 서식 검수</a>, <a href="resumed-review.md">기존 후속 검수</a>. 기존 결과의 성공·실패는 해당 입력과 당시 코드 범위의 관측으로 해석한다.</p></main></html>

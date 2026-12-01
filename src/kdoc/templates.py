@@ -24,13 +24,17 @@ def prepare(source, template, raw):
     plan = TemplatePlan.model_validate(raw)
     a,b = Package(source),Package(template)
     if b.kind == 'hwpx':
+        if plan.grow_mapped_rows:
+            raise KdocError('unsupported_layout','행 높이 자동 확장은 Word 표에서 지원합니다.',3)
         from .hwpx_templates import prepare_hwpx
         return prepare_hwpx(a, b, plan)
+    if plan.formula_cells:
+        raise KdocError('unsupported_formula','계산 필드 갱신은 HWPX에서 지원합니다.',3)
     if any(slot.run_texts is not None for slot in plan.slots):
         raise KdocError('unsupported_run_mapping', 'run_texts는 HWPX 양식에만 지원합니다.', 3)
     if any(slot.text_color is not None for slot in plan.slots):
         raise KdocError('unsupported_style', 'Explicit text_color is currently supported only for HWPX.', 3)
-    if plan.hwpx_layout:
+    if plan.hwpx_layout or plan.compact_body_spacing:
         raise KdocError('unsupported_layout', 'hwpx_layout requires an HWPX template.', 3)
     if a.kind != b.kind: raise KdocError('format_mismatch','원문과 양식 형식이 같아야 합니다.',3)
     if a.kind != 'docx': raise KdocError('unsupported_template','양식 입력은 현재 DOCX 지원입니다.',3)
@@ -49,6 +53,7 @@ def prepare(source, template, raw):
         raise KdocError('target_missing','?? ?? ?? ?? ID? ????.')
     used, targets, changed = set(),set(),set()
     mappings=[]
+    growth=[]
     output_nodes=[]
     filled_text={}
     for slot in plan.slots:
@@ -64,6 +69,14 @@ def prepare(source, template, raw):
             used.add(sid)
             if not plain(a.nodes[sid][1],a.ns): raise KdocError('unsupported_source','복합 문단 이동 미지원',3)
         parent=p.getparent(); position=parent.index(p)
+        if plan.grow_mapped_rows:
+            row=next(p.iterancestors('{'+W+'}tr'),None)
+            height=row.find('{'+W+'}trPr/{'+W+'}trHeight') if row is not None else None
+            if height is not None and height.get('{'+W+'}hRule')=='exact':
+                if any(row in b.nodes[k][1].iterancestors() for k in plan.protected_node_ids):
+                    raise KdocError('conflict','높이 변경이 보호된 행에 영향을 줍니다.',2)
+                height.set('{'+W+'}hRule','atLeast')
+                growth.append({'target_id':slot.target_id,'minimum_twips':height.get('{'+W+'}val')})
         filled_text[slot.target_id]=''.join(text_of(a.nodes[sid]) for sid in slot.source_node_ids)
         for offset,sid in enumerate(slot.source_node_ids):
             new=deepcopy(p)
@@ -118,6 +131,7 @@ def prepare(source, template, raw):
     for part in changed: b.data[part]=E.tostring(b.roots[part],xml_declaration=True,encoding='UTF-8')
     report={'status':'needs_review','source_sha256':sha(source),'template_sha256':sha(template),'mappings':mappings,'checks':{'source_text_coverage':'pass','template_unchanged_parts':'pass','layout':'not_checked','application_reopen':'not_checked'},'warnings':['서식은 양식 슬롯에서 상속합니다. 원문의 강조 등 run 서식은 이동하지 않습니다.','고정 항목은 보존하며 양식 예시 문구는 명시적으로 매핑한 슬롯만 교체합니다.']}
     report['table_layout']=[o.model_dump() for o in plan.table_layout]
+    report['expanded_rows']=growth
     report['needs_input']=[k for k in plan.required_node_ids if not filled_text.get(k,text_of(b.nodes[k])).strip()]
     return b,report
 

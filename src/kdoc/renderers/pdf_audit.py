@@ -18,7 +18,11 @@ def inspect_pdf(path, directory):
             images, signals = [], []
             for i,page in enumerate(doc):
                 text = page.get_text().strip()
+                from ..layout_review import page_geometry,table_border_crossings
+                outside=page_geometry(page)
                 signals.append({'page':i+1,'text_characters':len(text),
+                                'outside_page_glyphs':outside,
+                                'table_border_crossings':table_border_crossings(page),
                                 'empty_text':'warning' if not text else 'pass',
                                 'note':'An empty text layer can also mean an image-only or drawing-only page.' if not text else ''})
                 name = f'page-{i+1:03d}.png'

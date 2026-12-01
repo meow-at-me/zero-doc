@@ -27,20 +27,32 @@ def codex_command():
 def author_document(text, timeout=150, profile='auto'):
     if not isinstance(text,str) or not text.strip() or len(text)>12000:
         raise KdocError('invalid_text','자동 작성은 1~12,000자까지 지원합니다.',2)
+    from .drafting import build_authoring_prompt
+    raw, report = structured_authoring(build_authoring_prompt(text,profile),DocumentDraft.model_json_schema(),timeout)
+    try:
+        return check_draft(raw,text),report
+    except (ValueError,TypeError):
+        raise KdocError('invalid_draft','작성 결과 형식이 올바르지 않습니다. 다시 실행하세요.',4)
+
+
+def structured_authoring(prompt, schema, timeout=150):
     start=perf_counter()
     with tempfile.TemporaryDirectory(prefix='kdoc_author_') as folder:
         folder=Path(folder)
-        schema=DocumentDraft.model_json_schema()
         # Structured output requires all keys, including an empty needs_input list.
-        schema['required']=list(schema['properties'])
+        def require_keys(node):
+            if isinstance(node,dict):
+                if 'properties' in node:node['required']=list(node['properties'])
+                for value in node.values():require_keys(value)
+            elif isinstance(node,list):
+                for value in node:require_keys(value)
+        require_keys(schema)
         schema_path=folder/'schema.json';output=folder/'draft.json'
         schema_path.write_text(json.dumps(schema),encoding='utf-8')
         command=codex_command()+['exec','--ignore-user-config','--skip-git-repo-check',
             '--ephemeral','--sandbox','read-only','-c','features.shell_tool=false',
             '--output-schema',str(schema_path),'--output-last-message',str(output),
             '--color','never','-']
-        from .drafting import build_authoring_prompt
-        prompt=build_authoring_prompt(text,profile)
         env=os.environ.copy()
         # Nested invocation is a separate bounded draft task, not the parent agent session.
         env.pop('CODEX_THREAD_ID',None)
@@ -53,7 +65,7 @@ def author_document(text, timeout=150, profile='auto'):
         if result.returncode or not output.exists():
             raise KdocError('authoring_failed','Codex 문서 작성에 실패했습니다. 로그인·연결 상태를 확인하세요.',5)
         try:
-            draft=check_draft(json.loads(output.read_text(encoding='utf-8')),text)
+            draft=json.loads(output.read_text(encoding='utf-8'))
         except (ValueError,TypeError):
             raise KdocError('invalid_draft','작성 결과 형식이 올바르지 않습니다. 다시 실행하세요.',4)
     return draft, {'provider':'codex','external_processing':True,'calls':1,

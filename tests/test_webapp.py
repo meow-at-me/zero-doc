@@ -64,7 +64,8 @@ class WebAppTests(unittest.TestCase):
         bad['source']['data'] = 'not-base64'
         self.assertEqual(self.request('POST', '/api/inspect', bad)[0], 400)
         self.assertIsNone(self.server.documents)
-        self.assertEqual(list(Path(self.server.work.name).iterdir()), [])
+        self.assertEqual(list(Path(self.server.work.name).iterdir()), [self.server.history_root])
+        self.assertEqual(list(self.server.history_root.iterdir()), [])
         self.assertEqual(self.request('POST', '/api/inspect', {}, {'Content-Length': str(MAX_BODY+1)})[0], 400)
 
     def test_failed_job_no_artifact_and_cleanup(self):

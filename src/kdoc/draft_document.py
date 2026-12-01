@@ -3,9 +3,17 @@ import zipfile
 from lxml import etree as E
 from .drafting import check_draft
 
-def write_draft(source, raw_draft, path):
+def write_draft(source, raw_draft, path, form='auto'):
     from .webapp import typed_source
     draft = check_draft(raw_draft, source)
+    from .public_form import select_form, fill_public_form
+    if select_form(draft,form)=='public_report':
+        fill_public_form(draft,path)
+        return draft
+    selected=select_form(draft,form)
+    if selected=='official_letter':
+        from .official_letter import write_official_letter
+        return write_official_letter(source,draft,path)
     typed_source(path, '\n'.join([draft.title] + [b.text for b in draft.blocks]))
     ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main'
     q=lambda name:'{'+ns+'}'+name
@@ -20,8 +28,6 @@ def write_draft(source, raw_draft, path):
         if kind=='title':
             E.SubElement(pp,q('jc')).set(q('val'),'center')
             spacing.set(q('after'),'600');spacing.set(q('before'),'160')
-            borders=E.SubElement(pp,q('pBdr'));line=E.SubElement(borders,q('bottom'))
-            for key,val in [('val','single'),('sz','12'),('space','18'),('color','333333')]:line.set(q(key),val)
         if kind in ('title','heading'):
             E.SubElement(pp,q('keepNext'))
         if kind=='heading':
@@ -41,6 +47,9 @@ def write_draft(source, raw_draft, path):
     size.set(q('w'),'11906');size.set(q('h'),'16838')
     margins=E.SubElement(section,q('pgMar'))
     for key in ('top','bottom','left','right'):margins.set(q(key),'1417')
+    if selected!='school_notice' and any(b.table for b in draft.blocks):
+        from .draft_tables import replace_table_blocks
+        replace_table_blocks(root,draft,9000)
     parts['word/document.xml']=E.tostring(root,encoding='UTF-8',xml_declaration=True)
     parts['word/numbering.xml']=f'''<w:numbering xmlns:w="{ns}"><w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="singleLevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/><w:pPr><w:tabs><w:tab w:val="num" w:pos="360"/></w:tabs><w:ind w:left="360" w:hanging="240"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>'''.encode()
     parts['word/_rels/document.xml.rels']=b'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdNumbering" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/></Relationships>'
@@ -48,6 +57,12 @@ def write_draft(source, raw_draft, path):
     entry=E.SubElement(ct,'{http://schemas.openxmlformats.org/package/2006/content-types}Override')
     entry.set('PartName','/word/numbering.xml');entry.set('ContentType','application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml')
     parts['[Content_Types].xml']=E.tostring(ct,encoding='UTF-8',xml_declaration=True)
+    if selected!='school_notice' and any(b.table for b in draft.blocks):
+        from .draft_tables import ensure_styles
+        ensure_styles(parts)
     with zipfile.ZipFile(path,'w') as z:
         for name,data in parts.items():z.writestr(name,data)
+    if selected=='school_notice':
+        from .school_notice import frame_school_notice
+        frame_school_notice(path,source,draft)
     return draft

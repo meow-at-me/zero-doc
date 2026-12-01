@@ -1,0 +1,22 @@
+{
+  "cancel_after_final_stage": {
+    "cancel_requested": true,
+    "published": true,
+    "status": "needs_review"
+  },
+  "invented_title": {
+    "status": "pass",
+    "warnings": [],
+    "meaning": "not_checked",
+    "scope": "Cited-line numeric tokens and lexical condition signals only; equivalent paraphrases may warn, and undetected changes may remain."
+  },
+  "negated_consent": {
+    "response_form_created": true,
+    "consent_choices_created": true
+  },
+  "corrupt_history": "JSONDecodeError",
+  "pdf_audit_failure": {
+    "error": "RuntimeError",
+    "docx_retained": false
+  }
+}

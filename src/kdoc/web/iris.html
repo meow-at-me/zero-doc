@@ -1,0 +1,15 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IRIS 연구개발계획서</title><link rel="stylesheet" href="/style.css"><main>
+<a href="/">문서 작업으로 돌아가기</a><h1>IRIS 연구개발계획서</h1>
+<section class="panel"><label>접수 중인 공고명<input id="query"></label><button id="search">공고 검색</button>
+<select id="matches" aria-label="검색 결과"></select><label>공고 상세 주소<input id="url" type="url"></label><button id="collect">첨부파일 수집</button></section>
+<section class="panel" id="forms" hidden><label>작성할 양식<select id="files"></select></label><button id="prepare">양식과 작성 지침 읽기</button></section>
+<section class="panel" id="draft" hidden><a id="prepared" download="preparation.json">문단·지침 목록 저장</a>
+<label>입력칸 검색<input id="field-search" placeholder="항목명 또는 문단 번호"></label>
+<label>작성할 문단<select id="field-node"></select></label>
+<label>최대 글자 수 (선택)<input id="max-chars" type="number" min="1"></label><button id="add-field">필수 입력칸에 추가</button>
+<ul id="field-list"></ul><button id="review">선택한 규칙 검토 완료</button>
+<details><summary>규칙 가져오기 및 세부 편집</summary><input type="file" accept=".json" id="contract-file"><label>규칙 JSON<textarea id="contract" rows="8"></textarea></label></details>
+<label>작성 근거 메모<textarea id="facts" rows="9" maxlength="16000"></textarea></label>
+<button id="write">Codex에 메모를 보내 제안서 작성</button></section><p id="message" role="status" aria-live="polite"></p>
+<section id="output" hidden class="panel"><button id="pdf">PDF 열기</button><button id="doc">편집 파일 다운로드</button></section>
+</main><script src="/iris.js" defer></script></html>

@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from kdoc.environment import discover_backends
+from kdoc.environment import discover_backends, office_status
 
 
 class EnvironmentRoundOneTests(unittest.TestCase):
@@ -24,6 +24,19 @@ class EnvironmentRoundOneTests(unittest.TestCase):
 
 
 class EnvironmentRoundTwoTests(unittest.TestCase):
+    def test_hwp_diagnostics_distinguish_package_and_application_discovery(self):
+        with patch('kdoc.environment.sys.platform', 'win32'), patch('kdoc.environment.find_spec') as spec:
+            spec.side_effect = lambda name: None if name == 'olefile' else object()
+            hwp = office_status('hancom', 'Hwp.exe', pdf=False)
+            self.assertEqual((hwp['status'], hwp['missing_packages']), ('missing_dependencies', ['olefile']))
+            self.assertEqual(office_status('word', 'WINWORD.EXE', pdf=True)['status'], 'detected')
+            spec.side_effect = None
+            self.assertEqual(office_status('hancom', None, pdf=False)['status'], 'application_not_detected')
+            self.assertEqual(office_status('hancom', 'Hwp.exe', pdf=False),
+                             {'status': 'detected', 'missing_packages': [], 'automation': 'not_checked'})
+        with patch('kdoc.environment.sys.platform', 'linux'):
+            self.assertEqual(office_status('hancom', None, pdf=False)['status'], 'requires_windows')
+
     def test_inaccessible_install_root_is_reported_without_crashing_doctor(self):
         with patch('kdoc.environment.Path.glob', side_effect=PermissionError('fixture denied')), patch('kdoc.environment.shutil.which', return_value=None):
             report = discover_backends()

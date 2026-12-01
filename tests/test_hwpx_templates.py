@@ -9,6 +9,25 @@ from kdoc.templates import fill_template, validate_template
 
 
 class HwpxTemplateTests(unittest.TestCase):
+    def test_compact_only_repeated_spacers_between_filled_sections(self):
+        from kdoc.hwpx_templates import redundant_body_spacers
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'form.hwpx'
+            paragraphs = [
+                ('', '채운 문단'), ('', ''), ('', ''), ('', '다음 제목'), ('', '채운 문단'),
+                ('', ''), ('pageBreak="1"', ''), ('', '별도 페이지'), ('', '채운 문단'),
+                ('', ''), ('', ''), ('', '서명'), ('', ''),
+            ]
+            contents = ''.join(f'<hp:p {attrs}><hp:run><hp:t>{text}</hp:t></hp:run></hp:p>'
+                               for attrs, text in paragraphs)
+            with zipfile.ZipFile(path, 'w') as archive:
+                archive.writestr('Contents/section0.xml',
+                    f'<s:sec xmlns:s="http://www.hancom.co.kr/hwpml/2011/section" xmlns:hp="{HP}">{contents}</s:sec>')
+            package = Package(path)
+            fields = {'p-0001', 'p-0005', 'p-0009'}
+            self.assertEqual(list(redundant_body_spacers(package, fields, fields)), ['p-0003'])
+            self.assertEqual(list(redundant_body_spacers(package, fields, fields | {'p-0003'})), [])
+
     def test_inline_space_and_break_tails_are_not_lost(self):
         t = E.fromstring(f'<hp:t xmlns:hp="{HP}">산출근거<hp:fwSpace/>부품 10개<hp:lineBreak/>100원</hp:t>')
         self.assertEqual(inspected_text(t), '산출근거\u3000부품 10개\n100원')

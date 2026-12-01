@@ -33,3 +33,12 @@ examples/school_event/default-review/
 examples/parent_notice/notice.docx
 examples/parent_notice/preview/
 examples/parent_notice/automatic/
+tmp/
+examples/public_form/acceptance-*/
+examples/collection_audit/
+build/
+dist/
+output/
+.pytest_cache/
+examples/public_form/usability-audit/
+examples/parent_notice/hwp-qa/

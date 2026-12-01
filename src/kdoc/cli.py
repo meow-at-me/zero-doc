@@ -10,7 +10,7 @@ from pathlib import Path
 from pydantic import ValidationError
 from .services import Package, KdocError, apply, validate
 from .templates import fill_template, validate_template
-from .environment import discover_backends
+from .environment import discover_backends, office_status
 
 
 class Parser(argparse.ArgumentParser):
@@ -21,11 +21,15 @@ class Parser(argparse.ArgumentParser):
 def build_parser():
     parser = Parser(prog='kdoc')
     sub = parser.add_subparsers(dest='command', required=True)
-    for name in ('doctor', 'inspect', 'apply', 'validate', 'render', 'fill-template', 'validate-template', 'pipeline'):
+    for name in ('doctor', 'inspect', 'apply', 'validate', 'render', 'fill-template', 'validate-template', 'pipeline', 'collect-call', 'prepare-proposal'):
         command = sub.add_parser(name)
         command.add_argument('--json', action='store_true')
         command.add_argument('--output')
         if name != 'doctor': command.add_argument('source')
+        if name == 'collect-call': command.add_argument('--output-dir', required=True)
+        if name == 'prepare-proposal':
+            command.add_argument('--material', action='append', default=[])
+            command.add_argument('--bundle', help='Downloaded IRIS snapshot directory')
         if name in ('validate', 'validate-template'): command.add_argument('result')
         if name in ('apply', 'validate', 'fill-template', 'validate-template', 'pipeline'):
             command.add_argument('--plan', required=True)
@@ -42,10 +46,42 @@ def build_parser():
             command.add_argument('--backend', choices=['hancom', 'word'], default='hancom')
             command.add_argument('--timeout', type=float, default=60)
         if name == 'pipeline':
+            command.add_argument('--contract')
             command.add_argument('--template')
             command.add_argument('--output-dir', required=True)
             command.add_argument('--backend', choices=['hancom','word'])
             command.add_argument('--timeout', type=float, default=60)
+    bind = sub.add_parser('bind-rules')
+    bind.add_argument('template')
+    bind.add_argument('--contract',required=True)
+    bind.add_argument('--bindings',required=True,help='JSON mapping rule groups to evidence IDs')
+    bind.add_argument('--material',action='append',default=[])
+    bind.add_argument('--reviewer',required=True)
+    bind.add_argument('--output',required=True)
+    search = sub.add_parser('search-calls')
+    search.add_argument('query')
+    search.add_argument('--page',type=int,default=1)
+    search.add_argument('--status',choices=['ancmPre','ancmIng','ancmEnd'],default='ancmIng')
+    search.add_argument('--output')
+    packet = sub.add_parser('check-submission')
+    packet.add_argument('run_dir')
+    packet.add_argument('--packet',required=True)
+    packet.add_argument('--output')
+    author = sub.add_parser('write-proposal', help='Map memo facts with Codex and compile the reviewed form')
+    author.add_argument('template')
+    author.add_argument('--facts', required=True)
+    author.add_argument('--contract',required=True)
+    author.add_argument('--backend',choices=['word','hancom'])
+    author.add_argument('--output-dir',required=True)
+    author.add_argument('--output')
+    compare = sub.add_parser('compare-calls')
+    compare.add_argument('old')
+    compare.add_argument('new')
+    compare.add_argument('--output')
+    convert = sub.add_parser('convert-form')
+    convert.add_argument('source')
+    convert.add_argument('--destination', required=True)
+    convert.add_argument('--output', help='Optional conversion report JSON')
     return parser
 
 
@@ -74,10 +110,43 @@ def inspect_selection(args):
 
 
 def run(args):
+    if args.command == 'bind-rules':
+        from .proposal import bind_rules
+        return bind_rules(args.template,json.loads(Path(args.contract).read_text(encoding='utf-8-sig')),args.material,
+                          json.loads(Path(args.bindings).read_text(encoding='utf-8-sig')),args.reviewer)
+    if args.command == 'search-calls':
+        from .call_intake import search_calls
+        return search_calls(args.query,args.page,args.status)
+    if args.command == 'check-submission':
+        from .submission import check_submission
+        return check_submission(args.run_dir,args.packet)
+    if args.command == 'write-proposal':
+        from .proposal_author import write_proposal
+        return write_proposal(args.template,json.loads(Path(args.contract).read_text(encoding='utf-8-sig')),
+                              Path(args.facts).read_text(encoding='utf-8-sig'),args.output_dir,args.backend)
+    if args.command == 'compare-calls':
+        from .proposal_bundle import compare_snapshots
+        return compare_snapshots(args.old, args.new)
+    if args.command == 'convert-form':
+        from .hwp_bridge import convert_document
+        if Path(args.destination).suffix.lower() != '.hwpx':
+            raise KdocError('invalid_output', '변환된 양식은 .hwpx로 저장하세요.', 2)
+        return convert_document(args.source, args.destination, discard_scripts=True)
     if args.command == 'doctor':
+        backends = discover_backends()
+        for name in ('word', 'hancom'):
+            backends[name]['pdf'] = office_status(name, backends[name]['executable'], pdf=True)
+        hwp = office_status('hancom', backends['hancom']['executable'], pdf=False)
         return {'python': platform.python_version(), 'os': platform.platform(),
-                'backends': discover_backends(), 'render': 'experimental', 'hwp': 'not_supported'}
+                'backends': backends, 'render': 'experimental', 'hwp': hwp['status'],
+                'hwp_conversion': hwp}
     if args.command == 'inspect': return inspect_selection(args)
+    if args.command == 'collect-call':
+        from .call_intake import collect_call
+        return collect_call(args.source, args.output_dir)
+    if args.command == 'prepare-proposal':
+        from .proposal import prepare_proposal
+        return prepare_proposal(args.source, args.material, args.bundle)
     if args.command == 'render':
         if not math.isfinite(args.timeout) or not 0 < args.timeout <= 3600:
             raise KdocError('invalid_arguments', 'timeout must be finite and between 0 and 3600 seconds.', 2)
@@ -86,7 +155,8 @@ def run(args):
     plan = json.loads(Path(args.plan).read_text(encoding='utf-8-sig'))
     if args.command == 'pipeline':
         from .pipeline import run_pipeline
-        return run_pipeline(args.source,plan,args.output_dir,args.template,args.backend,args.timeout)
+        contract = json.loads(Path(args.contract).read_text(encoding='utf-8-sig')) if args.contract else None
+        return run_pipeline(args.source,plan,args.output_dir,args.template,args.backend,args.timeout,contract)
     if args.command == 'fill-template':
         return fill_template(args.source, args.template, plan, args.output, args.dry_run)
     if args.command == 'validate-template':

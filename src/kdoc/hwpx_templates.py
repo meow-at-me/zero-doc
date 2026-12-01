@@ -10,6 +10,35 @@ def leaf_texts(p, ns):
     return p.findall(f'./{{{ns}}}{run}/{{{ns}}}t')
 
 
+def redundant_body_spacers(package, targets, reserved):
+    """Find duplicate blank lines between filled narrative sections of a form."""
+    identifiers = {entry[1]: key for key, entry in package.nodes.items()}
+    filled = {package.nodes[key][1] for key in targets}
+    section = '{http://www.hancom.co.kr/hwpml/2011/section}sec'
+    for paragraph in filled:
+        if paragraph.getparent().tag != section:
+            continue
+        blanks = []
+        following = paragraph.getnext()
+        while following is not None and following.tag == f'{{{HP}}}p':
+            if following.get('pageBreak', '0') != '0' or following.get('columnBreak', '0') != '0':
+                break
+            if not simple_slot(following):
+                break
+            if any(inspected_text(t) for t in leaf_texts(following, HP)):
+                # The next heading must introduce another filled body field.
+                if len(blanks) > 1 and following.getnext() in filled:
+                    yield from (identifiers[p] for p in blanks[1:])
+                break
+            if identifiers[following] in reserved:
+                break
+            if blanks and (following.get('paraPrIDRef'), following.get('styleIDRef')) != (
+                    blanks[0].get('paraPrIDRef'), blanks[0].get('styleIDRef')):
+                break
+            blanks.append(following)
+            following = following.getnext()
+
+
 def simple_slot(p):
     for child in p:
         if child.tag == f'{{{HP}}}linesegarray':
@@ -129,7 +158,21 @@ def prepare_hwpx(a, b, plan):
         node.getparent().remove(node)
         removed.append(op.target_id)
         changed.add(part)
+    if plan.compact_body_spacing:
+        reserved = targets | set(plan.protected_node_ids) | set(plan.required_node_ids)
+        for key in sorted(redundant_body_spacers(b, targets, reserved)):
+            part, paragraph, _, _ = b.nodes[key]
+            paragraph.getparent().remove(paragraph)
+            removed.append(key)
+            changed.add(part)
     # Stable source locators change after deletion; report actual output IDs.
+    formula_checks = []
+    if plan.formula_cells:
+        if (set(removed) | targets) & plan.formula_cells.keys():
+            raise KdocError('conflict','계산 필드와 편집 영역이 겹칩니다.',2)
+        from .hwpx_formula import refresh_formulas
+        parts,formula_checks = refresh_formulas(b,plan.formula_cells,protected)
+        changed.update(parts)
     survivors = [k for k in b.nodes if k not in removed]
     result_ids = {k: f'p-{i+1:04d}' for i,k in enumerate(survivors)}
     for mapping in mappings:
@@ -140,7 +183,7 @@ def prepare_hwpx(a, b, plan):
         'status': 'needs_review', 'source_sha256': sha(a.path), 'template_sha256': sha(b.path),
         'mappings': mappings, 'changed_parts': sorted(changed), 'removed_empty_paragraphs': [k for k in removed if not any(k in g['removed_node_ids'] for g in guidance_changes)],
         'removed_guidance_tables': guidance_changes,
-        'style_changes': style_changes,
+        'style_changes': style_changes, 'formula_checks':formula_checks,
         'checks': {'source_text_coverage': 'pass', 'template_unchanged_parts': 'pass',
                    'meaning': 'not_checked', 'layout': 'not_checked', 'application_reopen': 'not_checked',
                    'references': 'not_checked'},

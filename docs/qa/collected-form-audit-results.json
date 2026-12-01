@@ -1,0 +1,468 @@
+{
+  "date": "2026-11-12",
+  "model_calls": 0,
+  "case_count": 8,
+  "primary_stage_attempts": 56,
+  "scope": "Eight selected-page cases; PDF-only edit rejection is not a successful source-form generation. Expected boundary rejections are not quality scores.",
+  "cases": [
+    {
+      "id": "01-geumdang-notice",
+      "title": "금당고등학교 가정통신문",
+      "source_sha256": "b6a4cbd9032ccef3cf1bc75fc0c5ebf91f9f01d1de556a59c768319a3348dd6d",
+      "source_hash_unchanged": true,
+      "stages": {
+        "direct_package_inspection": {
+          "status": "rejected",
+          "code": "unsupported_format"
+        },
+        "direct_pdf_template_fill": {
+          "status": "rejected",
+          "code": "unsupported_format"
+        }
+      },
+      "page_counts": {},
+      "word_pages": null,
+      "coverage": {}
+    },
+    {
+      "id": "02-daewol-notice",
+      "title": "대월초등학교 가정통신문",
+      "source_sha256": "6b8a3c53c91f9c8ca724adb2902f090fc20a3b7f607b6b09bb5b9559cbaf3896",
+      "source_hash_unchanged": true,
+      "stages": {
+        "direct_package_inspection": {
+          "status": "rejected",
+          "code": "unsupported_format"
+        },
+        "direct_pdf_template_fill": {
+          "status": "rejected",
+          "code": "unsupported_format"
+        }
+      },
+      "page_counts": {},
+      "word_pages": null,
+      "coverage": {}
+    },
+    {
+      "id": "03-cbe-notice-form",
+      "title": "충북교육청 가정통신문 예시",
+      "source_sha256": "fd390e234f139b1e47727a3180d55eb8659e9c0a195a59c3b9e615f20bdcd07e",
+      "source_hash_unchanged": true,
+      "stages": {
+        "direct_package_inspection": {
+          "status": "rejected",
+          "code": "unsupported_format"
+        },
+        "direct_pdf_template_fill": {
+          "status": "rejected",
+          "code": "unsupported_format"
+        }
+      },
+      "page_counts": {},
+      "word_pages": null,
+      "coverage": {}
+    },
+    {
+      "id": "04-official-form1",
+      "title": "행정안전부 별지 제1호 기안문",
+      "source_sha256": "d0498884d4422c02663945a5008ce0aa62e83372f467399bd75de8497c779e1d",
+      "source_hash_unchanged": true,
+      "stages": {
+        "direct_package_inspection": {
+          "status": "rejected",
+          "code": "unsupported_format"
+        },
+        "hwp_to_hwpx": {
+          "status": "completed"
+        },
+        "native_baseline_render": {
+          "status": "completed"
+        },
+        "native_to_docx": {
+          "status": "completed"
+        },
+        "docx_word_render": {
+          "status": "completed"
+        },
+        "single_slot_pipeline": {
+          "status": "completed"
+        },
+        "protection_probe": {
+          "status": "rejected",
+          "code": "conflict"
+        },
+        "multiple_paragraphs_one_slot": {
+          "status": "rejected",
+          "code": "unsupported_mapping"
+        },
+        "compound_slot_probe": {
+          "status": "rejected",
+          "code": "unsupported_slot"
+        },
+        "mixed_style_without_mapping": {
+          "status": "rejected",
+          "code": "run_mapping_required"
+        },
+        "long_slot_pipeline": {
+          "status": "completed"
+        }
+      },
+      "page_counts": {
+        "baseline": 1,
+        "single-slot/preview": 1,
+        "long-slot/preview": 2
+      },
+      "word_pages": 2,
+      "inventory": {
+        "paragraphs": 67,
+        "tables": 3,
+        "nested_tables": 2,
+        "simple_slot_paragraphs": 64,
+        "mixed_run_slots": 2,
+        "compound_paragraphs": 3,
+        "parts": 11,
+        "binary_parts": []
+      },
+      "coverage": {
+        "single-slot": {
+          "mapped_fields": 1,
+          "missing_from_pdf_count": 0,
+          "unchanged_preview_parts": [
+            "Preview/PrvText.txt",
+            "Preview/PrvImage.png"
+          ],
+          "retained_placeholder_or_guidance_candidates": 0,
+          "reported_needs_input": []
+        },
+        "long-slot": {
+          "mapped_fields": 1,
+          "missing_from_pdf_count": 0,
+          "unchanged_preview_parts": [
+            "Preview/PrvText.txt",
+            "Preview/PrvImage.png"
+          ],
+          "retained_placeholder_or_guidance_candidates": 0,
+          "reported_needs_input": []
+        }
+      }
+    },
+    {
+      "id": "05-official-form2",
+      "title": "행정안전부 별지 제2호 기안문",
+      "source_sha256": "99675d9f56fbce112acb6519bc3b35c9f9dad116c8729029274ed84def7ffac7",
+      "source_hash_unchanged": true,
+      "stages": {
+        "direct_package_inspection": {
+          "status": "rejected",
+          "code": "unsupported_format"
+        },
+        "hwp_to_hwpx": {
+          "status": "completed"
+        },
+        "native_baseline_render": {
+          "status": "completed"
+        },
+        "native_to_docx": {
+          "status": "completed"
+        },
+        "docx_word_render": {
+          "status": "completed"
+        },
+        "single_slot_pipeline": {
+          "status": "completed"
+        },
+        "protection_probe": {
+          "status": "rejected",
+          "code": "conflict"
+        },
+        "multiple_paragraphs_one_slot": {
+          "status": "rejected",
+          "code": "unsupported_mapping"
+        },
+        "compound_slot_probe": {
+          "status": "rejected",
+          "code": "unsupported_slot"
+        },
+        "mixed_style_without_mapping": {
+          "status": "rejected",
+          "code": "run_mapping_required"
+        },
+        "long_slot_pipeline": {
+          "status": "completed"
+        }
+      },
+      "page_counts": {
+        "baseline": 1,
+        "single-slot/preview": 1,
+        "long-slot/preview": 2
+      },
+      "word_pages": 2,
+      "inventory": {
+        "paragraphs": 67,
+        "tables": 2,
+        "nested_tables": 1,
+        "simple_slot_paragraphs": 65,
+        "mixed_run_slots": 1,
+        "compound_paragraphs": 2,
+        "parts": 11,
+        "binary_parts": []
+      },
+      "coverage": {
+        "single-slot": {
+          "mapped_fields": 1,
+          "missing_from_pdf_count": 0,
+          "unchanged_preview_parts": [
+            "Preview/PrvText.txt",
+            "Preview/PrvImage.png"
+          ],
+          "retained_placeholder_or_guidance_candidates": 5,
+          "reported_needs_input": []
+        },
+        "long-slot": {
+          "mapped_fields": 1,
+          "missing_from_pdf_count": 0,
+          "unchanged_preview_parts": [
+            "Preview/PrvText.txt",
+            "Preview/PrvImage.png"
+          ],
+          "retained_placeholder_or_guidance_candidates": 5,
+          "reported_needs_input": []
+        }
+      }
+    },
+    {
+      "id": "06-government-plan",
+      "title": "경기지방중기청 추진계획",
+      "source_sha256": "e62679e01cd6bd13cda599cfa0abe9f97fcdb0f78f3885e951a0f616a67caa78",
+      "source_hash_unchanged": true,
+      "stages": {
+        "direct_package_inspection": {
+          "status": "rejected",
+          "code": "unsupported_format"
+        },
+        "native_baseline_render": {
+          "status": "completed"
+        },
+        "native_to_docx": {
+          "status": "completed"
+        },
+        "docx_word_render": {
+          "status": "rejected",
+          "code": "unsafe_render_content"
+        },
+        "single_slot_pipeline": {
+          "status": "completed"
+        },
+        "protection_probe": {
+          "status": "rejected",
+          "code": "conflict"
+        },
+        "multiple_paragraphs_one_slot": {
+          "status": "rejected",
+          "code": "unsupported_mapping"
+        },
+        "compound_slot_probe": {
+          "status": "rejected",
+          "code": "unsupported_slot"
+        },
+        "mixed_style_without_mapping": {
+          "status": "rejected",
+          "code": "run_mapping_required"
+        },
+        "multi_field_pipeline": {
+          "status": "completed"
+        },
+        "filled_to_hwp": {
+          "status": "completed"
+        },
+        "filled_to_docx": {
+          "status": "completed"
+        },
+        "long_slot_pipeline": {
+          "status": "completed"
+        }
+      },
+      "page_counts": {
+        "baseline": 3,
+        "single-slot/preview": 4,
+        "long-slot/preview": 4,
+        "multi-field/preview": 3
+      },
+      "word_pages": null,
+      "inventory": {
+        "paragraphs": 144,
+        "tables": 5,
+        "nested_tables": 0,
+        "simple_slot_paragraphs": 138,
+        "mixed_run_slots": 38,
+        "compound_paragraphs": 6,
+        "parts": 11,
+        "binary_parts": []
+      },
+      "coverage": {
+        "single-slot": {
+          "mapped_fields": 1,
+          "missing_from_pdf_count": 0,
+          "unchanged_preview_parts": [
+            "Preview/PrvText.txt",
+            "Preview/PrvImage.png"
+          ],
+          "retained_placeholder_or_guidance_candidates": 0,
+          "reported_needs_input": []
+        },
+        "long-slot": {
+          "mapped_fields": 1,
+          "missing_from_pdf_count": 1,
+          "unchanged_preview_parts": [
+            "Preview/PrvText.txt",
+            "Preview/PrvImage.png"
+          ],
+          "retained_placeholder_or_guidance_candidates": 0,
+          "reported_needs_input": []
+        },
+        "multi-field": {
+          "mapped_fields": 16,
+          "missing_from_pdf_count": 0,
+          "unchanged_preview_parts": [
+            "Preview/PrvText.txt",
+            "Preview/PrvImage.png"
+          ],
+          "retained_placeholder_or_guidance_candidates": 0,
+          "reported_needs_input": []
+        }
+      }
+    },
+    {
+      "id": "07-grant-form",
+      "title": "중기부 창업기업 사업계획서",
+      "source_sha256": "d98ba6db23521c22cd563aea5fc27620729d2ace919abf749cc151da33da2538",
+      "source_hash_unchanged": true,
+      "stages": {
+        "direct_package_inspection": {
+          "status": "rejected",
+          "code": "unsupported_format"
+        },
+        "native_baseline_render": {
+          "status": "completed"
+        },
+        "native_to_docx": {
+          "status": "completed"
+        },
+        "docx_word_render": {
+          "status": "completed"
+        },
+        "single_slot_pipeline": {
+          "status": "completed"
+        },
+        "protection_probe": {
+          "status": "rejected",
+          "code": "conflict"
+        },
+        "multiple_paragraphs_one_slot": {
+          "status": "rejected",
+          "code": "unsupported_mapping"
+        },
+        "compound_slot_probe": {
+          "status": "rejected",
+          "code": "unsupported_slot"
+        },
+        "mixed_style_without_mapping": {
+          "status": "rejected",
+          "code": "run_mapping_required"
+        },
+        "multi_field_pipeline": {
+          "status": "completed"
+        },
+        "filled_to_hwp": {
+          "status": "completed"
+        },
+        "filled_to_docx": {
+          "status": "completed"
+        },
+        "long_slot_pipeline": {
+          "status": "completed"
+        }
+      },
+      "page_counts": {
+        "baseline": 10,
+        "single-slot/preview": 10,
+        "long-slot/preview": 11,
+        "multi-field/preview": 10
+      },
+      "word_pages": 18,
+      "inventory": {
+        "paragraphs": 529,
+        "tables": 37,
+        "nested_tables": 9,
+        "simple_slot_paragraphs": 493,
+        "mixed_run_slots": 40,
+        "compound_paragraphs": 36,
+        "parts": 11,
+        "binary_parts": []
+      },
+      "coverage": {
+        "single-slot": {
+          "mapped_fields": 1,
+          "missing_from_pdf_count": 0,
+          "unchanged_preview_parts": [
+            "Preview/PrvText.txt",
+            "Preview/PrvImage.png"
+          ],
+          "retained_placeholder_or_guidance_candidates": 43,
+          "reported_needs_input": []
+        },
+        "long-slot": {
+          "mapped_fields": 1,
+          "missing_from_pdf_count": 0,
+          "unchanged_preview_parts": [
+            "Preview/PrvText.txt",
+            "Preview/PrvImage.png"
+          ],
+          "retained_placeholder_or_guidance_candidates": 43,
+          "reported_needs_input": []
+        },
+        "multi-field": {
+          "mapped_fields": 36,
+          "missing_from_pdf_count": 0,
+          "unchanged_preview_parts": [
+            "Preview/PrvText.txt",
+            "Preview/PrvImage.png"
+          ],
+          "retained_placeholder_or_guidance_candidates": 41,
+          "reported_needs_input": []
+        }
+      }
+    },
+    {
+      "id": "08-school-plan",
+      "title": "금당고등학교 운영계획",
+      "source_sha256": "b6a4cbd9032ccef3cf1bc75fc0c5ebf91f9f01d1de556a59c768319a3348dd6d",
+      "source_hash_unchanged": true,
+      "stages": {
+        "direct_package_inspection": {
+          "status": "rejected",
+          "code": "unsupported_format"
+        },
+        "direct_pdf_template_fill": {
+          "status": "rejected",
+          "code": "unsupported_format"
+        }
+      },
+      "page_counts": {},
+      "word_pages": null,
+      "coverage": {}
+    }
+  ],
+  "additional_layout_probe": {
+    "school_short": {
+      "hancom_pages": 1,
+      "word_pages": 1
+    },
+    "school_long": {
+      "hancom_pages": 5,
+      "word_pages": 5,
+      "missing_blocks": 0,
+      "observed_failure": "Word response heading on page 4, response fields on page 5; Hancom keeps both on page 5."
+    }
+  }
+}

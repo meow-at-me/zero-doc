@@ -8,3 +8,4 @@ textarea{display:block;width:100%;resize:vertical;min-height:180px;margin-top:12
 #draft-preview{padding:20px 24px;border:1px solid var(--line);border-radius:6px;background:#fafcfe;margin:20px 0}#draft-preview:empty{display:none}#preview img{display:block;width:100%;height:auto;border:1px solid var(--line)}#authoring-notice{font-size:13px}#quick-backend,#template-mode{display:block;margin:8px 0 16px}#quick-create{margin-top:8px}
 
 .output-options{display:flex;gap:24px;flex-wrap:wrap;margin-top:12px}.output-options select{display:block;margin:8px 0 12px}#preview img{max-width:800px;margin:auto}
+.draft-table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}.draft-table caption{text-align:left;font-weight:700;padding:6px 0}.draft-table th,.draft-table td{border:1px solid #c5cbd2;padding:9px 12px;text-align:left;vertical-align:top}.draft-table th{background:#e9edf1}.draft-table td:first-child{background:#f4f6f8;font-weight:600;width:20%}

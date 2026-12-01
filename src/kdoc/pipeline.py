@@ -9,7 +9,7 @@ from .services import Package, KdocError, apply, validate, sha
 from .templates import fill_template, validate_template
 
 
-def run_pipeline(source, plan, output_dir, template=None, backend=None, timeout=60):
+def run_pipeline(source, plan, output_dir, template=None, backend=None, timeout=60, contract=None, authoring_record=None, intake_record=None):
     output = Path(output_dir).absolute()
     if os.path.lexists(output):
         raise KdocError('output_exists','Pipeline output directory must be new.',2)
@@ -35,6 +35,12 @@ def run_pipeline(source, plan, output_dir, template=None, backend=None, timeout=
             shutil.copyfile(template,ref)
         inspection = stage('inspect',lambda: Package(src).inspect())
         if ref: stage('inspect_template',lambda: Package(ref).inspect())
+        approved = None
+        if contract is not None:
+            from .proposal import check_contract
+            if ref is None:
+                raise KdocError('contract_requires_template', 'Contract requires a template.', 2)
+            approved, field_checks = stage('contract', lambda: check_contract(src, ref, plan, contract))
         stage('dry_run',lambda: fill_template(src,ref,plan,dry_run=True) if ref else apply(src,plan,dry_run=True))
         artifacts = work/'artifacts'; artifacts.mkdir()
         result = artifacts/('result'+(ref or src).suffix)
@@ -49,6 +55,31 @@ def run_pipeline(source, plan, output_dir, template=None, backend=None, timeout=
                 rendering = stage('render',lambda: render_document(result,artifacts/'preview',backend,timeout))
             except KdocError as exc:
                 rendering = {'status':'failed','code':exc.code,'message':exc.message}
+        layout_review={'status':'not_checked'}
+        if rendering.get('checks',{}).get('pdf_reopen')=='pass':
+            from .layout_review import compare_layout,missing_content
+            from .templates import text_of
+            if ref:
+                source_nodes=Package(src).nodes
+                expected=[text_of(source_nodes[m['source_node_id']]) for m in edits['mappings']]
+            else:
+                expected=[op['text'] for op in plan['operations']]
+            try:
+                stage('render_original_layout',lambda: render_document(ref or src,work/'original-preview',backend,timeout))
+                layout_review=stage('compare_page_flow',lambda: compare_layout(work/'original-preview/document.pdf',
+                                        artifacts/'preview/document.pdf',expected))
+            except KdocError as exc:
+                import pymupdf
+                with pymupdf.open(artifacts/'preview/document.pdf') as pdf:
+                    missing=missing_content(pdf,expected)
+                layout_review={'status':'failed' if missing else 'not_checked','reason':exc.code,'missing_mapped_text':missing}
+        if rendering.get('checks',{}).get('page_geometry')=='warning':
+            layout_review['page_geometry']='warning'
+            if layout_review['status']!='failed':
+                layout_review['status']='warning'
+        if layout_review['status'] in ('warning','failed') and (work/'original-preview/document.pdf').is_file():
+            shutil.copyfile(work/'original-preview/document.pdf',artifacts/'layout-original.pdf')
+            layout_review['original_pdf']='layout-original.pdf'
         report = {
             'schema_version':'1','status':'needs_review',
             'source_sha256':sha(src),'template_sha256':sha(ref) if ref else None,
@@ -56,10 +87,41 @@ def run_pipeline(source, plan, output_dir, template=None, backend=None, timeout=
             'result':result.name,'timings_seconds':timings,
             'checks':{'integrity':'pass','meaning':'not_checked','visual_review':'not_checked'},
             'needs_input':validation.get('needs_input',[]),'rendering':rendering,
+            'layout_review':layout_review,
             'reports':{'changes':'changes.json','validation':'validation.json'},
         }
         for name,data in [('changes.json',edits),('validation.json',validation),('plan.json',plan)]:
             (artifacts/name).write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf-8')
+        if approved is not None:
+            from .proposal import compliance_report
+            compliance = compliance_report(approved, field_checks, rendering, artifacts/'preview/document.pdf')
+            import re
+            residue = []
+            for node in Package(result).inspect()['nodes']:
+                value = node['text']
+                if re.search(r'YYYY|\{\{[^}]+\}\}|기술할 것|작성 후 삭제|제출 시 삭제',value):
+                    residue.append({'node':node['id'],'text':value})
+            compliance['remaining_template_prompts']=residue
+            report['checks']['template_prompts']='needs_review' if residue else 'no_match'
+            report['status'] = compliance['status']
+            report['reports']['compliance'] = 'compliance.json'
+            if rendering.get('checks',{}).get('pdf_reopen')=='pass' and rendering.get('artifacts',{}).get('images'):
+                from .preview_html import create_viewer
+                create_viewer(artifacts,result,rendering,layout_review)
+                report['reports']['viewer']='index.html'
+            for name, data in [('contract.json', approved.model_dump()), ('compliance.json', compliance)]:
+                (artifacts/name).write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf-8')
+        if authoring_record is not None:
+            shutil.copyfile(src,artifacts/'source.docx')
+            (artifacts/'authoring.json').write_text(json.dumps(authoring_record,ensure_ascii=False,indent=2),encoding='utf-8')
+            report['reports']['authoring']='authoring.json'
+        if layout_review['status']=='failed':
+            report['status']='failed'
+        report['checks']['page_flow']=layout_review['status']
+        if intake_record is not None:
+            shutil.copyfile(ref, artifacts/('template'+ref.suffix))
+            (artifacts/'intake.json').write_text(json.dumps(intake_record,ensure_ascii=False,indent=2),encoding='utf-8')
+            report['reports']['intake']='intake.json'
         report['timings_seconds']['total_before_publish'] = round(perf_counter()-started,6)
         (artifacts/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
         # Reserve exclusively, then publish prepared artifacts. Roll back only our directory.

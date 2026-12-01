@@ -1,5 +1,20 @@
 # Module TC and two review cycles
 
+## 브라우저에서 첫 문서 생성 확인
+
+저장소 루트에서 기본 설치를 마친 뒤 다음 명령으로 테스트용 Chromium을 설치하고 예제를 실행합니다.
+학교 행사 원문·서식 업로드, 문단 연결, 작업 계획 불러오기, DOCX 다운로드와 재열기를 검사합니다.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install playwright
+.\.venv\Scripts\python.exe -m playwright install chromium
+.\.venv\Scripts\python.exe tests/browser_smoke.py
+```
+
+테스트 결과와 화면 캡처는 `examples/school_event/web-check/`에 저장합니다.
+
+## 2026-11-08 기준 검수 기록
+
 Date: 2026-11-08. Integrated suite: 76 tests passed (previous baseline: 27).
 Each test contains executable input construction and expected-output assertions.
 

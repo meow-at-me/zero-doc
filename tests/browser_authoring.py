@@ -16,6 +16,8 @@ try:
         page.wait_for_load_state('networkidle')
         source=(root/'examples/parent_notice/source.txt').read_text(encoding='utf-8')
         page.locator('#source-text').fill(source)
+        page.locator('#output-format').select_option('docx')
+        page.locator('#quick-backend').select_option('word')
         page.locator('#quick-create').click()
         page.locator('#result').wait_for(state='visible',timeout=180000)
         report=json.loads(page.locator('#report').text_content())
@@ -27,7 +29,7 @@ try:
         page.locator('#preview img').wait_for(state='visible',timeout=10000)
         expect(page.locator('#preview img')).to_have_js_property('complete',True)
         folder=root/'examples/parent_notice/automatic';folder.mkdir(exist_ok=True)
-        for label,name in [('완성 문서','result.docx'),('PDF 내려받기','result.pdf')]:
+        for label,name in [('검토용 문서 내려받기','result.docx'),('PDF 내려받기','result.pdf')]:
             with page.expect_download() as pending:
                 page.locator('#downloads button').filter(has_text=label).click()
             pending.value.save_as(folder/name)

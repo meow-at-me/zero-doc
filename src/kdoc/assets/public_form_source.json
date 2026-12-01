@@ -1,0 +1,33 @@
+{
+  "title": "행정업무의 운영 및 혁신에 관한 규정 시행규칙 별지 제2호서식 기안문",
+  "publisher": "행정안전부 / 법제처 국가법령정보센터",
+  "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=252189",
+  "download_url": "https://www.law.go.kr/LSW/flDownload.do?gubun=&flSeq=137303609&bylClsCd=110202",
+  "accessed_at": "2026-11-12",
+  "parent_effective_date": "2023-06-28",
+  "form_revision_date": "2016-07-11",
+  "original_file": "simple_draft_original.hwp",
+  "original_sha256": "99675d9f56fbce112acb6519bc3b35c9f9dad116c8729029274ed84def7ffac7",
+  "docx_reference_file": "simple_draft_reference.docx",
+  "docx_reference_sha256": "747c9357946b8048e41cd5a8707a1490ff82fae63c33721a82725861ea132b22",
+  "derived_template_file": "simple_draft.docx",
+  "license_basis": "국가법령정보센터 법적효력/저작권 정책의 법령정보 자유이용 안내; 법령 별지 서식에 한정",
+  "policy_url": "https://www.law.go.kr/LSW/legalCopyright.do?menuId=803&subMenuId=79",
+  "adaptations": [
+    "결재 및 등록정보 표 구조 유지, 빈 행 높이를 원본 치수로 고정",
+    "작성 안내문, 법령 표제, 예시 기관명과 원본 비고를 작성 사본에서 제거",
+    "본문을 표 밖 일반 문단으로 전환하여 여러 쪽으로 흐르도록 구성",
+    "제목 및 본문에 맑은 고딕을 적용하고 슬롯과 기본 스타일 추가"
+  ],
+  "scope": "기관별 지정 양식 및 대외 발신 공문을 대신하지 않는 내부 보고용 작성 사본",
+  "derived_template_sha256": "aaaa3551f3aa2263982942efa0bcc6ead036640b6b66e6b12f400552aaae56f0",
+  "official_letter": {
+    "title": "행정업무의 운영 및 혁신에 관한 규정 시행규칙 별지 제1호서식 기안문",
+    "download_url": "https://www.law.go.kr/LSW/flDownload.do?gubun=&flSeq=137303605&bylClsCd=110202",
+    "original_file": "official_letter_original.hwp",
+    "original_sha256": "d0498884d4422c02663945a5008ce0aa62e83372f467399bd75de8497c779e1d",
+    "docx_reference_file": "official_letter_reference.docx",
+    "docx_reference_sha256": "0a461f4ccc47e4f28773c94268122aad79568e16a5a979f17296b07fb586a37d",
+    "adaptations": ["원본을 한글에서 DOCX로 변환", "공문 생성 시 안내·예시를 제거하고 수신·제목·본문과 하단 시행정보 표를 배치"]
+  }
+}

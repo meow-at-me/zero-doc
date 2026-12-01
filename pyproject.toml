@@ -1,9 +1,12 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 [project]
 name = "kdoc-refiner"
 version = "0.1.0"
+description = "Korean document drafting and form filling for DOCX, HWPX and HWP"
+readme = "README.md"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
 requires-python = ">=3.11"
 dependencies = ["lxml>=5,<7", "pydantic>=2,<3"]
 [project.optional-dependencies]
@@ -14,4 +17,4 @@ kdoc-web = "kdoc.webapp:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 [tool.setuptools.package-data]
-kdoc = ["web/*.html", "web/*.css", "web/*.js"]
+kdoc = ["web/*.html", "web/*.css", "web/*.js", "assets/*.docx", "assets/*.hwp", "assets/*.json"]

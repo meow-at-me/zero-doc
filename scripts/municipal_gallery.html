@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>공공업무 문서 예시집</title>
+<style>
+:root{font:15px/1.55 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#22352e;background:#f5f5ee;--line:#d1d8cd;--green:#22583e;--muted:#53665b}
+*{box-sizing:border-box}body{margin:0}button,a{font:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #c9772c;outline-offset:3px}button:disabled{opacity:.4;cursor:default}
+header{padding:25px clamp(18px,4vw,68px) 20px;border-bottom:1px solid var(--line);background:#fafaf4;display:flex;justify-content:space-between;align-items:baseline;gap:1rem}
+h1{font:600 clamp(24px,3vw,41px)/1.25 "Nanum Myeongjo",Batang,serif;letter-spacing:-.08em;margin:0}header p{margin:0;color:var(--muted);font-size:13px}
+.shell{display:grid;grid-template-columns:205px minmax(0,1fr);max-width:1500px;margin:auto;padding:24px clamp(14px,4vw,68px) 45px;gap:clamp(18px,3vw,50px)}
+aside{align-self:start;position:sticky;top:18px}h2.label{font:700 14px/1.5 inherit;font-size:14px;margin:0 0 12px;color:#41584a}.categories{display:grid;gap:4px}.categories button{border:0;background:transparent;text-align:left;padding:9px 12px;color:#32463b;border-radius:5px;display:flex;justify-content:space-between;align-items:center}.categories small{font-size:12px;color:var(--muted)}.categories button[aria-pressed=true]{background:var(--green);color:white}.categories button[aria-pressed=true] small{color:#e2f1e6}.categories button:hover:not([aria-pressed=true]){background:#e6eade}
+.example-list{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:18px}
+.example-list button{background:#fbfcf8;color:#34483e;border:1px solid var(--line);border-radius:6px;padding:10px 13px;text-align:left;word-break:keep-all;line-height:1.45}
+.example-list button[aria-pressed=true]{border:2px solid var(--green);padding:9px 12px;background:#edf3e9;font-weight:700}.example-list small{display:block;color:var(--muted);font-size:11px;font-weight:500;margin-bottom:3px}
+.reader{border:1px solid #c8d0c6;border-radius:8px;overflow:hidden;background:#e3e7df}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;background:#fbfcf8;border-bottom:1px solid var(--line);padding:10px 16px}.toolbar div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.toolbar button,.toolbar a{display:inline-flex;align-items:center;justify-content:center;min-height:34px;background:white;border:1px solid #bac8ba;color:#274c37;border-radius:4px;text-decoration:none;font-size:13px;padding:4px 10px}.toolbar button:hover:enabled,.toolbar a:hover{background:#eef4eb}
+#count{font-size:13px;min-width:50px;text-align:center;font-variant-numeric:tabular-nums}.stage{padding:clamp(10px,2.3vw,32px);overflow:auto;max-height:85vh;scrollbar-gutter:stable}#page{display:block;margin:0 auto;width:min(100%,790px);height:auto;background:#fff;box-shadow:0 2px 10px #22352e30}.stage.expanded #page{width:1000px;max-width:none}
+.notes{font-size:12px;color:var(--muted);margin:19px 0 0;word-break:keep-all}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@media(max-width:830px){.shell{grid-template-columns:150px minmax(0,1fr);gap:16px}.toolbar{padding:9px}.toolbar div{gap:5px}}
+@media(max-width:680px){header{display:block;padding:16px}header p{margin-top:5px}.shell{display:block;padding:14px 10px 24px}aside{position:static}h2.label{margin:0 0 6px}.categories{display:flex;overflow-x:auto;padding:2px 2px 7px}.categories button{flex:none;padding:5px 9px;font-size:13px;white-space:nowrap;gap:6px}.notes{margin:6px 0 12px}.example-list{gap:5px;margin:0 0 9px}.example-list button{font-size:13px;padding:7px}.example-list button[aria-pressed=true]{padding:6px}.toolbar{gap:6px}.toolbar button,.toolbar a{min-height:32px;padding:4px 7px;font-size:12px}.stage{padding:7px;scrollbar-gutter:auto}.stage.expanded #page{width:760px}}
+.stage{--paper-height:calc(100dvh - 275px);max-height:none}
+.stage:not(.expanded) #page{width:auto;max-width:100%;max-height:max(280px,var(--paper-height))}
+.stage.expanded{max-height:85vh}
+</style>
+<header><h1>공공업무 문서 예시집</h1><p id="inventory"></p></header>
+<main class="shell">
+  <aside><h2 class="label">문서 종류</h2><nav id="categories" class="categories" aria-label="문서 종류"></nav>
+    <p class="notes">기관명·사업 내용·수치는 예시용입니다.</p></aside>
+  <section aria-label="문서 출력본">
+    <div id="choices" class="example-list" role="group" aria-label="예시 문서 선택"></div>
+    <div class="reader">
+      <div class="toolbar">
+        <div><button id="prev" aria-label="이전 페이지">이전</button><span id="count" aria-live="polite"></span><button id="next" aria-label="다음 페이지">다음</button><button id="zoom" aria-pressed="false">확대</button></div>
+        <div><a id="pdf" target="_blank" rel="noopener">PDF 열기</a><a id="native" download></a></div>
+      </div>
+      <div id="stage" class="stage" tabindex="0" aria-label="인쇄 페이지"><img id="page" alt=""></div>
+    </div><p class="sr" id="status" aria-live="polite"></p>
+  </section>
+</main>
+<script type="application/json" id="documents">__DOCUMENTS__</script>
+<script>
+'use strict';
+const documents=JSON.parse(document.getElementById('documents').textContent);
+const $=id=>document.getElementById(id);
+const categories=[...new Set(documents.map(d=>d.category))];
+let current, pageIndex=0;
+const links=new Map();
+function objectURL(doc,field,type){
+  const key=doc.id+field;
+  if(!links.has(key)){
+    const binary=atob(doc[field]);
+    const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
+    links.set(key,URL.createObjectURL(new Blob([bytes],{type})));
+  }
+  return links.get(key);
+}
+function button(text,selected,action){
+  const b=document.createElement('button');b.textContent=text;b.setAttribute('aria-pressed',String(selected));b.onclick=action;return b;
+}
+function displayPage(index){
+  if(index<0||index>=current.images.length)return;
+  pageIndex=index;
+  $('page').alt=current.title+' '+(index+1)+'쪽 출력본';
+  $('page').src='data:image/png;base64,'+current.images[index];
+  $('count').textContent=(index+1)+' / '+current.images.length+'쪽';
+  $('prev').disabled=index===0;$('next').disabled=index===current.images.length-1;
+  $('stage').scrollTo(0,0);
+}
+function choose(doc){
+  const changedCategory=!current||current.category!==doc.category;
+  current=doc;
+  for(const item of $('categories').children)item.setAttribute('aria-pressed',String(item.dataset.category===doc.category));
+  const examples=documents.filter(d=>d.category===doc.category);
+  if(changedCategory)$('choices').replaceChildren(...examples.map(d=>{
+    const b=button(d.title,d===doc,()=>choose(d));
+    const details=document.createElement('small');details.textContent=d.extension+' · '+d.images.length+'쪽';b.prepend(details);
+    return b;
+  }));
+  for(const [i,item] of [...$('choices').children].entries())item.setAttribute('aria-pressed',String(examples[i]===doc));
+  $('pdf').href=objectURL(doc,'pdf','application/pdf');
+  $('native').href=objectURL(doc,'native','application/octet-stream');
+  $('native').download=doc.title+'.'+doc.extension.toLowerCase();$('native').textContent=doc.extension+' 내려받기';
+  $('stage').classList.remove('expanded');$('zoom').textContent='확대';$('zoom').setAttribute('aria-pressed','false');
+  $('status').textContent=doc.title;
+  displayPage(0);
+  fitPage();
+}
+function fitPage(){
+  const stage=$('stage'),style=getComputedStyle(stage);
+  const space=innerHeight-stage.getBoundingClientRect().top-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom)-18;
+  stage.style.setProperty('--paper-height',space+'px');
+}
+for(const c of categories){
+  const group=documents.filter(d=>d.category===c);const b=button(c,false,()=>choose(group[0]));b.dataset.category=c;
+  const n=document.createElement('small');n.textContent=group.length+'건';b.append(n);$('categories').append(b);
+}
+$('inventory').textContent=categories.length+'종 · 문서 '+documents.length+'건 · 인쇄 '+documents.reduce((n,d)=>n+d.images.length,0)+'쪽';
+$('prev').onclick=()=>displayPage(pageIndex-1);$('next').onclick=()=>displayPage(pageIndex+1);
+$('zoom').onclick=()=>{const expanded=$('stage').classList.toggle('expanded');$('zoom').setAttribute('aria-pressed',String(expanded));$('zoom').textContent=expanded?'한 쪽 보기':'확대';fitPage();};
+$('stage').onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();displayPage(pageIndex+(e.key==='ArrowLeft'?-1:1));}};
+window.addEventListener('resize',fitPage);
+choose(documents[0]);
+</script>
+</html>

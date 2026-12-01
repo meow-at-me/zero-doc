@@ -8,6 +8,7 @@ import mimetypes
 from pathlib import Path, PurePosixPath
 import secrets
 import shutil
+import sys
 import tempfile
 import threading
 from urllib.parse import parse_qs, urlsplit
@@ -15,6 +16,7 @@ import webbrowser
 
 from .package import Package, KdocError
 from .pipeline import run_pipeline
+from .environment import office_requirements
 
 MAX_BODY = 30 * 1024 * 1024
 
@@ -43,16 +45,31 @@ ASSETS = Path(__file__).with_name('web')
 class LocalServer(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, port=0):
+    def __init__(self, port=0, workspace=None):
         super().__init__(('127.0.0.1', port), Handler)
         self.token = secrets.token_urlsafe(32)
         self.work = tempfile.TemporaryDirectory(prefix='kdoc_web_')
+        self.history_root=Path(workspace) if workspace else Path(self.work.name)/'history'
+        self.history_root.mkdir(parents=True,exist_ok=True)
+        self.previous=None
+        self.cancel_event=threading.Event()
         self.lock = threading.Lock()
         self.documents = None
         self.job = None
         self.output = None
         self.state = {'state': 'idle', 'artifacts': []}
         self.origin = f'http://127.0.0.1:{self.server_port}'
+        reports=sorted(self.history_root.glob('*/report.json'),key=lambda p:p.stat().st_mtime)
+        if reports:
+            self.restore(reports[-1].parent.name)
+
+    def restore(self, job_id):
+        if not job_id or any(c not in 'abcdefghijklmnopqrstuvwxyz0123456789_' for c in job_id):
+            raise KdocError('invalid_job','작업을 찾을 수 없습니다.',2)
+        output=self.history_root/job_id
+        report=json.loads((output/'report.json').read_text(encoding='utf-8'))
+        self.output=output
+        self.state={'state':'complete','report':report,'artifacts':sorted(p.relative_to(output).as_posix() for p in output.rglob('*') if p.is_file()),'job_id':job_id}
 
     def server_close(self):
         super().server_close()
@@ -60,10 +77,10 @@ class LocalServer(ThreadingHTTPServer):
             self.job.join()
         self.work.cleanup()
 
-    def execute(self, plan, backend, output, documents):
+    def execute(self, plan, backend, output, documents, contract=None):
         try:
             report = run_pipeline(documents[0], plan, output,
-                                  template=documents[1], backend=backend, timeout=60)
+                                  template=documents[1], backend=backend, timeout=60, contract=contract)
             artifacts = sorted(p.relative_to(output).as_posix()
                                for p in output.rglob('*') if p.is_file() and not p.is_symlink())
             with self.lock:
@@ -73,17 +90,17 @@ class LocalServer(ThreadingHTTPServer):
             with self.lock:
                 self.state = {'state': 'failed', 'artifacts': [], 'error': error_info(exc)}
 
-    def execute_authoring(self, text, output, backend, profile='auto', output_format='docx'):
+    def execute_authoring(self, text, output, backend, profile='auto', output_format='docx', form='auto', image_data=None, edited_draft=None):
         from .authoring_pipeline import run_authoring_pipeline
         def progress(stages):
             with self.lock:
                 self.state['stages']=json.loads(json.dumps(stages))
         try:
-            report=run_authoring_pipeline(text,output,profile=profile,output_format=output_format,render=backend is not None,progress=progress)
+            report=run_authoring_pipeline(text,output,profile=profile,output_format=output_format,render=backend is not None,progress=progress,form=form,image_data=image_data,edited_draft=edited_draft,cancel_event=self.cancel_event)
             artifacts=sorted(p.relative_to(output).as_posix() for p in output.rglob('*') if p.is_file())
             with self.lock:
                 self.output=output
-                self.state={'state':'complete','report':report,'artifacts':artifacts,'stages':report['stages']}
+                self.state={'state':'complete','report':report,'artifacts':artifacts,'stages':report['stages'],'job_id':output.name}
         except Exception as exc:
             if output.exists():shutil.rmtree(output)
             with self.lock:
@@ -142,6 +159,9 @@ class Handler(BaseHTTPRequestHandler):
         route = urlsplit(self.path)
         if not self.allowed(route.path.startswith('/api/')):
             return
+        if route.path == '/api/history':
+            self.respond({'jobs':[{'id':p.parent.name,'title':json.loads(p.read_text(encoding='utf-8')).get('draft',{}).get('title',p.parent.name)} for p in sorted(self.server.history_root.glob('*/report.json'),key=lambda p:p.stat().st_mtime,reverse=True)]})
+            return
         if route.path == '/api/status':
             with self.server.lock:
                 self.respond(self.server.state)
@@ -159,7 +179,8 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 self.send_file(path, download=True)
             return
-        assets = {'/': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css'}
+        assets = {'/': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css',
+                  '/iris':'iris.html','/iris.js':'iris.js'}
         if route.path in assets and (ASSETS / assets[route.path]).is_file():
             self.send_file(ASSETS / assets[route.path])
         else:
@@ -191,8 +212,35 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(size))
             if not isinstance(data, dict):
                 raise ValueError('object required')
-            if self.path == '/api/inspect':
+            if self.path.startswith('/api/iris/'):
+                from .iris_web import dispatch
+                dispatch(self,self.path.rsplit('/',1)[-1],data)
+            elif self.path == '/api/inspect':
                 self.inspect(data)
+            elif self.path == '/api/cancel':
+                self.server.cancel_event.set()
+                self.respond({'status':'requested'})
+            elif self.path == '/api/restore':
+                with self.server.lock:
+                    if self.server.state['state']=='running':raise KdocError('busy','문서 작성 중입니다.',2)
+                    self.server.restore(data['job_id'])
+                    self.respond(self.server.state)
+            elif self.path == '/api/recompile':
+                with self.server.lock:
+                    if self.server.state['state']=='running':raise KdocError('busy','문서 작성 중입니다.',2)
+                    if self.server.output is None:raise KdocError('no_document','먼저 작성할 문서를 선택하세요.',2)
+                    source=(self.server.output/'source.txt').read_text(encoding='utf-8')
+                    image_path=self.server.output/'attachment.bin'
+                    data.update(default_template=True,text=source)
+                    if image_path.is_file():data['image']={'data':base64.b64encode(image_path.read_bytes()).decode('ascii')}
+                    else:
+                        import zipfile
+                        with zipfile.ZipFile(self.server.output/'result.docx') as archive:
+                            for name in ('word/media/user-figure.png','word/media/user-figure.jpeg'):
+                                if name in archive.namelist():
+                                    data['image']={'data':base64.b64encode(archive.read(name)).decode('ascii')}
+                                    break
+                self.run(data)
             elif self.path == '/api/run':
                 self.run(data)
             else:
@@ -220,10 +268,15 @@ class Handler(BaseHTTPRequestHandler):
                         paths.append(path)
                         continue
                     suffix = Path(entry['name']).suffix.lower()
-                    if suffix not in ('.docx', '.hwpx'):
+                    if suffix not in ('.docx', '.hwpx', '.hwp'):
                         raise KdocError('unsupported_format', 'Choose DOCX or HWPX documents.', 3)
                     path = folder / (role + suffix)
                     path.write_bytes(base64.b64decode(entry['data'], validate=True))
+                    if suffix=='.hwp':
+                        from .hwp_bridge import convert_document
+                        converted=path.with_suffix('.hwpx')
+                        convert_document(path,converted,discard_scripts=True)
+                        path=converted
                     inspections[role] = Package(path).inspect()
                     paths.append(path)
                 old_documents = self.server.documents
@@ -233,7 +286,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.server.state = {'state': 'idle', 'artifacts': []}
                 if old_documents:
                     shutil.rmtree(old_documents[0].parent, ignore_errors=True)
-                if old_output:
+                if old_output and not old_output.is_relative_to(self.server.history_root):
                     shutil.rmtree(old_output, ignore_errors=True)
             except Exception:
                 shutil.rmtree(folder)
@@ -247,19 +300,34 @@ class Handler(BaseHTTPRequestHandler):
                 raise KdocError('invalid_text','메모를 1~12,000자로 입력하세요.',2)
             backend=data.get('backend')
             if backend not in (None,'word','hancom'):
-                raise KdocError('unsupported_backend','자동 작성 결과는 DOCX입니다. PDF는 Word를 선택하세요.',2)
+                raise KdocError('unsupported_backend','PDF 출력에는 Word 또는 한글을 선택하세요.',2)
             profile=data.get('profile','auto')
+            form=data.get('form','auto')
             output_format=data.get('output_format','docx')
             if profile not in ('auto','official','parent_notice','grant_proposal') or output_format not in ('hwp','docx'):
                 raise KdocError('invalid_profile','문서 유형·저장 형식을 확인하세요.',2)
+            if output_format == 'hwp':
+                if sys.platform != 'win32':
+                    raise KdocError('backend_unavailable', 'HWP 저장에는 Windows와 한글이 필요합니다. DOCX를 선택하세요.', 3)
+                if office_requirements('hancom', pdf=False):
+                    raise KdocError('bridge_dependency_missing', 'HWP 저장에는 추가 설치가 필요합니다. README의 HWP·PDF 설치 안내를 따르거나 DOCX를 선택하세요.', 3)
+            from .public_form import FORM_CHOICES
+            if form not in FORM_CHOICES:
+                raise KdocError('invalid_form','기본 서식을 확인하세요.',2)
+            image_data=None
+            if data.get('image'):
+                image_data=base64.b64decode(data['image']['data'],validate=True)
+                from .document_media import validate_image
+                validate_image(image_data)
             with self.server.lock:
                 if self.server.state['state']=='running':
                     raise KdocError('busy','문서 작성 중입니다.',2)
-                output=Path(self.server.work.name)/('authored_'+secrets.token_hex(8))
-                if self.server.output: shutil.rmtree(self.server.output)
+                output=self.server.history_root/('authored_'+secrets.token_hex(8))
+                self.server.previous=self.server.output
                 self.server.output=None
+                self.server.cancel_event.clear()
                 self.server.state={'state':'running','artifacts':[]}
-                self.server.job=threading.Thread(target=self.server.execute_authoring,args=(text,output,backend,profile,output_format),daemon=False)
+                self.server.job=threading.Thread(target=self.server.execute_authoring,args=(text,output,backend,profile,output_format,form,image_data,data.get('edited_draft')),daemon=False)
                 self.server.job.start()
                 self.respond(self.server.state,202)
             return
@@ -272,29 +340,30 @@ class Handler(BaseHTTPRequestHandler):
             if self.server.state['state'] == 'running':
                 raise KdocError('busy', 'Wait for the current document to finish.', 2)
             output = Path(self.server.work.name) / ('result_' + secrets.token_hex(8))
-            if self.server.output:
+            if self.server.output and not self.server.output.is_relative_to(self.server.history_root):
                 shutil.rmtree(self.server.output)
             self.server.state = {'state': 'running', 'artifacts': []}
             self.server.output = None
             self.server.job = threading.Thread(target=self.server.execute,
-                args=(data['plan'], backend, output, self.server.documents), daemon=False)
+                args=(data['plan'], backend, output, self.server.documents, data.get('contract')), daemon=False)
             self.server.job.start()
             self.respond(self.server.state, 202)
 
 
-def create_server(port=0):
-    return LocalServer(port)
+def create_server(port=0, workspace=None):
+    return LocalServer(port,workspace)
 
 
 def main():
     parser = argparse.ArgumentParser(description='Open the local document workspace.')
     parser.add_argument('--port', type=int, default=0)
     parser.add_argument('--no-browser', action='store_true')
+    parser.add_argument('--workspace',type=Path,default=Path.home()/'.kdoc'/'jobs')
     args = parser.parse_args()
-    server = create_server(args.port)
+    server = create_server(args.port,workspace=args.workspace)
     url = server.origin + '/#' + server.token
     print('Local workspace: ' + url)
-    print('Keep this terminal open. Save downloaded results before closing. Ctrl+C to stop.')
+    print('Keep this terminal open. Completed authoring jobs are retained in the workspace. Ctrl+C to stop.')
     if not args.no_browser:
         webbrowser.open(url)
     try:

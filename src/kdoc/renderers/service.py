@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from time import monotonic
 import zipfile
 from lxml import etree as E
 from ..services import Package, KdocError, sha
@@ -120,7 +121,18 @@ def render_document(source, output_dir, backend='hancom', timeout=60):
         changes = _prepare_copy(pkg,incoming)
         job = {'backend':backend,'source':str(incoming),'pdf':str(work/'document.pdf'),
                'work':str(work),'lease':str(work/'lease.json'),'worker_report':str(work/'worker.json')}
-        backend_report = _execute_worker(job,timeout)
+        render_start=monotonic()
+        try:
+            backend_report = _execute_worker(job,timeout)
+        except KdocError as exc:
+            # CO_E_SERVER_EXEC_FAILURE at launch, before the file is opened.
+            if exc.code != 'render_failed' or 'create_application (com_error:-2146959355)' not in exc.message:
+                raise
+            remaining=timeout-(monotonic()-render_start)
+            if remaining<1:
+                raise
+            Path(job['worker_report']).unlink(missing_ok=True)
+            backend_report = _execute_worker(job,remaining)
         from .pdf_audit import inspect_pdf
         audit = inspect_pdf(Path(job['pdf']),work)
         if sha(source) != before: raise KdocError('source_changed','Source changed during rendering.',4)
@@ -131,6 +143,8 @@ def render_document(source, output_dir, backend='hancom', timeout=60):
                             'layout':'not_checked','visual_review':'not_checked','font_substitution':'not_checked'},
                   'page_signals':audit['page_signals'],'artifacts':{'pdf':'document.pdf','images':audit['images']},
                   'warnings':['Page signals are heuristics; rendering success does not prove layout or meaning preservation.']}
+        report['checks']['page_geometry']='warning' if any(p.get('outside_page_glyphs') or p.get('table_border_crossings')
+                                                            for p in report['page_signals']) else 'no_overflow_found'
         (work/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
         # Exclusive directory creation. A failed publish removes only files owned by this transaction.
         try: output.mkdir()
