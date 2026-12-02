@@ -17,4 +17,4 @@ zero-doc-web = "zero_doc.webapp:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 [tool.setuptools.package-data]
-zero_doc = ["web/*.html", "web/*.css", "web/*.js", "assets/*.docx", "assets/*.hwp", "assets/*.json"]
+zero_doc = ["web/*.html", "web/*.css", "web/*.js", "assets/*.docx", "assets/*.hwp", "assets/*.json", "assets/official_korean.md"]

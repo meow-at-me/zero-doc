@@ -32,7 +32,7 @@ def run_authoring_pipeline(text, output, profile='auto', output_format='hwp', re
     with tempfile.TemporaryDirectory(prefix='zero_doc_authored_') as temp:
         work=Path(temp)
         if edited_draft is None:
-            draft,metadata=stage('문장 작성',lambda:author_document(text,profile=profile))
+            draft,metadata=stage('초안 작성·문체 윤문',lambda:author_document(text,profile=profile,form=form))
         else:
             from .drafting import check_draft
             draft=stage('수정 초안 확인',lambda:check_draft(edited_draft,text))

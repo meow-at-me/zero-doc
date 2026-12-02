@@ -24,11 +24,11 @@ def codex_command():
         return [node, str(entry)]
     raise ZeroDocError('authoring_unavailable', 'Codex를 설치하고 로그인한 뒤 다시 실행하세요.', 3)
 
-def author_document(text, timeout=150, profile='auto'):
+def author_document(text, timeout=150, profile='auto', form='auto'):
     if not isinstance(text,str) or not text.strip() or len(text)>12000:
         raise ZeroDocError('invalid_text','자동 작성은 1~12,000자까지 지원합니다.',2)
     from .drafting import build_authoring_prompt
-    raw, report = structured_authoring(build_authoring_prompt(text,profile),DocumentDraft.model_json_schema(),timeout)
+    raw, report = structured_authoring(build_authoring_prompt(text,profile,form),DocumentDraft.model_json_schema(),timeout)
     try:
         return check_draft(raw,text),report
     except (ValueError,TypeError):

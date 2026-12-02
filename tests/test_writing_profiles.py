@@ -2,6 +2,7 @@ import json
 import unittest
 import tempfile
 from pathlib import Path
+from importlib.resources import files
 from unittest.mock import patch
 from pydantic import ValidationError
 from zero_doc.drafting import build_authoring_prompt, check_draft, report_draft_risks, PROFILE_INSTRUCTIONS
@@ -9,6 +10,42 @@ from zero_doc.package import ZeroDocError
 
 
 class WritingProfileTests(unittest.TestCase):
+    def test_selected_form_and_packaged_style_reach_single_authoring_call(self):
+        from zero_doc.authoring_pipeline import run_authoring_pipeline
+        guide = files('zero_doc').joinpath('assets', 'official_korean.md').read_text(encoding='utf-8')
+        memo = '다음 주 현장체험학습을 실시합니다.'
+        draft = {'document_type':'가정통신문', 'title':'현장체험학습 안내',
+                 'blocks':[{'kind':'paragraph', 'text':memo, 'source_lines':[1]}]}
+        with tempfile.TemporaryDirectory() as folder, patch('zero_doc.authoring.structured_authoring',
+                return_value=(draft, {'calls':1})) as model:
+            output = Path(folder)/'result'
+            report = run_authoring_pipeline(memo, output, form='school_notice', output_format='docx', render=False)
+            model.assert_called_once()
+            prompt = model.call_args.args[0]
+            self.assertIn(guide, prompt)
+            self.assertIn(PROFILE_INSTRUCTIONS['parent_notice'], prompt)
+            self.assertEqual(report['form']['id'], 'school_notice')
+            self.assertTrue((output/'result.docx').is_file())
+
+    def test_official_profile_uses_selected_audience_and_explicit_profile_wins(self):
+        letter = build_authoring_prompt('검토 자료 전달', 'official', 'official_letter')
+        report = build_authoring_prompt('검토 자료 전달', 'official', 'public_report')
+        self.assertNotEqual(letter, report)
+        self.assertIn('대외 공문 문체로', letter)
+        self.assertIn('내부 보고서 문체로', report)
+        prompt = build_authoring_prompt('검토 자료 전달', 'grant_proposal', 'public_report')
+        self.assertIn(PROFILE_INSTRUCTIONS['grant_proposal'], prompt)
+
+    def test_relative_week_is_checked_against_its_source_line(self):
+        source = '다음주에 견학을 실시합니다.\n이번 주제는 생태입니다.'
+        draft = {'document_type':'안내', 'title':'견학 안내', 'blocks':[
+            {'kind':'paragraph', 'text':'이번 주에 견학을 실시합니다.', 'source_lines':[1]},
+            {'kind':'paragraph', 'text':'주제는 생태입니다.', 'source_lines':[2]}]}
+        self.assertEqual(report_draft_risks(source, draft)['warnings'],
+                         [{'code':'relative_week_needs_review', 'source_lines':[1], 'values':['다음 주']}])
+        draft['blocks'][0]['text'] = '다음 주에 견학을 실시합니다.'
+        self.assertEqual(report_draft_risks(source, draft)['warnings'], [])
+
     def test_attached_korean_numbers_and_month_units_are_compared(self):
         draft={'document_type':'안내','title':'계획','blocks':[
             {'kind':'paragraph','text':'인원40명, 기간4개월','source_lines':[1]}]}
