@@ -88,7 +88,9 @@ def frame_school_notice(path, source, draft):
             if edge=='bottom' and index==len(draft.blocks)-1:continue
             E.SubElement(borders,q(edge)).set(q('val'),'nil')
         row.append(tc)
-    if '동의서' in source and '제출' in source:
+    has_reply_table = any(block.table and block.text.rstrip().endswith(('회신서', '동의서'))
+                          for block in draft.blocks)
+    if '동의서' in source and '제출' in source and not has_reply_table:
         # Blank, editable response fields only; never preselect a decision.
         fields=E.SubElement(table,q('tr'));rp=E.SubElement(fields,q('trPr'));E.SubElement(rp,q('cantSplit'))
         reply=[text_paragraph('회 신 란',22,True,'center'),

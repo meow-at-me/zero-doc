@@ -80,6 +80,23 @@ class PublicFormTests(unittest.TestCase):
             with zipfile.ZipFile(path) as z:text=''.join(E.fromstring(z.read('word/document.xml')).itertext())
         self.assertNotIn('초등학교',text);self.assertNotIn('회 신 란',text)
 
+    def test_school_notice_keeps_the_specified_reply_table_only(self):
+        source = '종이 동의서를 제출합니다. 귀가 방법은 개별 귀가 또는 학교 복귀 중 선택합니다.'
+        draft = {'document_type':'가정통신문', 'title':'현장체험학습 안내', 'blocks':[
+            {'kind':'table', 'text':'현장체험학습 회신서', 'source_lines':[1],
+             'table':{'headers':['항목','선택'], 'rows':[
+                 {'cells':['귀가 방법','□ 개별 귀가   □ 학교 복귀'], 'source_lines':[1]}]}}]}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)/'notice.docx'
+            write_draft(source, draft, path)
+            with zipfile.ZipFile(path) as z:
+                root = E.fromstring(z.read('word/document.xml'))
+        text = ''.join(root.itertext())
+        self.assertEqual(text.count('현장체험학습 회신서'), 1)
+        self.assertIn('□ 개별 귀가', text)
+        self.assertNotIn('회 신 란', text)
+        self.assertNotIn('□ 동의', text)
+
     def test_official_letter_uses_only_explicit_sender_and_recipient(self):
         source='발신기관: 가상누리시청\n수신: 가상누리교육지원청 교육장\n발신 명의: 가상누리시장\n강사 2명 추천 요청'
         draft={'document_type':'공문','title':'강사 추천 협조 요청','blocks':[
