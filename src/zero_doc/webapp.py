@@ -20,21 +20,29 @@ from .environment import office_requirements
 
 MAX_BODY = 30 * 1024 * 1024
 
-def typed_source(path, text):
-    """Create a source package from user-entered plain text, never template XML."""
-    import zipfile
-    from lxml import etree as E
+def check_source_text(text):
     if not isinstance(text, str) or not text.strip() or len(text) > 100000:
         raise ZeroDocError('invalid_text', 'Enter 1–100000 characters of source text.', 2)
+
+
+def typed_source(path, text):
+    """Map each line of user-entered plain text to a separate paragraph."""
+    check_source_text(text)
+    write_source_paragraphs(path, text.replace('\r\n', '\n').replace('\r', '\n').split('\n'))
+
+
+def write_source_paragraphs(path, paragraphs):
+    """Write each supplied paragraph as one unit, including any internal breaks."""
+    import zipfile
+    from lxml import etree as E
+    from .draft_tables import set_text_lines
     ns = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
     root = E.Element('{'+ns+'}document', nsmap={'w': ns})
     body = E.SubElement(root, '{'+ns+'}body')
-    for line in text.replace('\r\n', '\n').replace('\r', '\n').split('\n'):
+    for value in paragraphs:
         paragraph = E.SubElement(body, '{'+ns+'}p')
         run = E.SubElement(paragraph, '{'+ns+'}r')
-        item = E.SubElement(run, '{'+ns+'}t')
-        item.set('{http://www.w3.org/XML/1998/namespace}space', 'preserve')
-        item.text = line
+        set_text_lines(E.SubElement(run, '{'+ns+'}t'), value)
     with zipfile.ZipFile(path, 'w') as archive:
         archive.writestr('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
         archive.writestr('_rels/.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')

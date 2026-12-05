@@ -9,6 +9,20 @@ W='http://schemas.openxmlformats.org/wordprocessingml/2006/main'
 def q(n):return f'{{{W}}}{n}'
 
 
+def set_text_lines(node, value):
+    """Keep a logical paragraph in one run, using Word line breaks for newlines."""
+    lines = value.replace('\r\n', '\n').replace('\r', '\n').split('\n')
+    space = '{http://www.w3.org/XML/1998/namespace}space'
+    node.set(space, 'preserve')
+    node.text = lines[0]
+    for line in lines[1:]:
+        br = E.Element(q('br'))
+        node.addnext(br)
+        node = E.Element(q('t'), {space: 'preserve'})
+        br.addnext(node)
+        node.text = line
+
+
 def paragraph(text,size=21,bold=False,keep_next=False,keep_lines=True):
     p=E.Element(q('p'));pp=E.SubElement(p,q('pPr'))
     if keep_next:E.SubElement(pp,q('keepNext'))
@@ -19,9 +33,7 @@ def paragraph(text,size=21,bold=False,keep_next=False,keep_lines=True):
     E.SubElement(rp,q('rFonts'),{q('ascii'):'Malgun Gothic',q('hAnsi'):'Malgun Gothic',q('eastAsia'):'Malgun Gothic'})
     if bold:E.SubElement(rp,q('b'))
     E.SubElement(rp,q('color')).set(q('val'),'000000');E.SubElement(rp,q('sz')).set(q('val'),str(size))
-    for i,line in enumerate(text.split('\n')):
-        if i:E.SubElement(r,q('br'))
-        t=E.SubElement(r,q('t'));t.text=line;t.set('{http://www.w3.org/XML/1998/namespace}space','preserve')
+    set_text_lines(E.SubElement(r,q('t')), text)
     return p
 
 

@@ -4,6 +4,7 @@ from pathlib import Path
 import zipfile
 from lxml import etree as E
 from .atomic_io import publish_file
+from .draft_tables import set_text_lines
 from .package import ZeroDocError
 
 W='http://schemas.openxmlformats.org/wordprocessingml/2006/main'
@@ -18,9 +19,10 @@ def form_info(selected):
            'school_notice':'학교 가정통신문 (참고 이미지 기반)', 'notice':'일반 안내문'}
     notes={'public_report':['등록번호·등록일·결재일·공개 구분·결재자는 자동 생성하지 않으며 결재 시스템에서 입력해야 합니다.',
                             '내부 보고용 작성 사본이며 기관별 지정 서식이나 발신용 공문을 대신하지 않습니다.'],
-           'school_notice':['학교명은 원문에서 확인한 경우에만 표시합니다. 로고·문서번호·발행일·학교장 명의는 생성하지 않습니다.',
-                            '원문에 동의서 제출이 있는 경우 빈 회신란을 제공합니다. 의사 표시는 선택하지 않습니다.'],
-           'official_letter':['원문에 없는 기관명·수신자·발신 명의·시행번호·결재정보는 빈칸으로 둡니다.',
+           'school_notice':['발신 학교를 지정하려면 원문에 “발신 학교: 학교명”을 입력하세요. 본문에 행사 장소나 수신처로만 나온 학교는 머리말에서 제외합니다.',
+                            '로고·문서번호·발행일·학교장 명의는 생성하지 않습니다.',
+                            '종이 회신이 필요한 경우 초안의 응답 항목을 표로 표시합니다. 별도 항목이 없는 명시적인 서면 제출 요청에는 빈 회신란을 둡니다.'],
+           'official_letter':['발신기관·수신·발신 명의, 시행번호·시행일, 전화번호·팩스번호·전자우편 등은 원문에 별도 항목으로 입력하면 해당 칸에 표시합니다.',
                               '서명·직인은 생성하지 않습니다. 발신 전 기관 결재 시스템에서 확인해야 합니다.']}
     return {'id':selected,'name':names[selected],
             'source_url':SOURCE_URL if selected in ('public_report','official_letter') else None,
@@ -34,10 +36,11 @@ def fill_public_form(draft,path):
     slots={''.join(p.itertext()):p for p in body.findall(q('p'))}
     if '{{title}}' not in slots or '{{body}}' not in slots:
         raise ZeroDocError('invalid_builtin_form','Bundled public form has invalid slots.',4)
-    slots['{{title}}'].find('.//'+q('t')).text=draft.title
+    set_text_lines(slots['{{title}}'].find('.//'+q('t')), draft.title)
     prototype=slots['{{body}}'];index=body.index(prototype);body.remove(prototype)
     for block_index,block in enumerate(draft.blocks):
-        p=deepcopy(prototype);p.find('.//'+q('t')).text=block.text
+        p=deepcopy(prototype)
+        set_text_lines(p.find('.//'+q('t')), block.text)
         pp=p.find(q('pPr'))
         pp.find(q('pStyle')).set(q('val'),'ZeroDocHeading' if block.kind=='heading' else 'ZeroDocBody')
         if block.kind=='bullet':

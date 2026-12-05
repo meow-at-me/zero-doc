@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import tempfile
 from time import perf_counter
+from pydantic import ValidationError
 from .drafting import DocumentDraft, check_draft, AUTHORING_INSTRUCTIONS
 from .package import ZeroDocError
 
@@ -28,9 +29,26 @@ def author_document(text, timeout=150, profile='auto', form='auto'):
     if not isinstance(text,str) or not text.strip() or len(text)>12000:
         raise ZeroDocError('invalid_text','자동 작성은 1~12,000자까지 지원합니다.',2)
     from .drafting import build_authoring_prompt
-    raw, report = structured_authoring(build_authoring_prompt(text,profile,form),DocumentDraft.model_json_schema(),timeout)
+    schema = DocumentDraft.model_json_schema()
+    raw, report = structured_authoring(build_authoring_prompt(text,profile,form),schema,timeout)
     try:
         return check_draft(raw,text),report
+    except ValidationError as exc:
+        error = exc.errors(include_input=False, include_context=False, include_url=False)[0]
+        # An unexpected JSON property name can itself contain the user's text.
+        fields = set(schema['properties'])
+        for definition in schema.get('$defs', {}).values():
+            fields.update(definition.get('properties', {}))
+        location = 'draft'
+        for part in error['loc']:
+            if isinstance(part, int):
+                location += f'[{part}]'
+            elif part in fields:
+                location += f'.{part}'
+            else:
+                location += '[추가 필드]'
+        raise ZeroDocError('invalid_draft',
+            f"작성 결과 형식 오류. 검사 위치 {location}, 오류 유형 {error['type']}.",4) from None
     except (ValueError,TypeError):
         raise ZeroDocError('invalid_draft','작성 결과 형식이 올바르지 않습니다. 다시 실행하세요.',4)
 

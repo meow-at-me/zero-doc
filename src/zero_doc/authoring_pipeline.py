@@ -37,15 +37,15 @@ def run_authoring_pipeline(text, output, profile='auto', output_format='hwp', re
             from .drafting import check_draft
             draft=stage('수정 초안 확인',lambda:check_draft(edited_draft,text))
             metadata={'provider':'user_edit','calls':0,'external_processing':False,'meaning':'not_checked'}
-        content_review=stage('원문 대조',lambda:report_draft_risks(text,draft))
+        from .public_form import select_form, FORM_PATH, form_info
+        selected_form=select_form(draft,form)
+        content_review=stage('원문 대조',lambda:report_draft_risks(text,draft,form=selected_form))
         if content_review['status']=='warning':
             stages[-1]['status']='warning'
             if progress:progress(stages)
         (work/'source.txt').write_text(text,encoding='utf-8')
         (work/'draft.json').write_text(draft.model_dump_json(indent=2),encoding='utf-8')
         if image_data is not None:(work/'attachment.bin').write_bytes(image_data)
-        from .public_form import select_form, FORM_PATH, form_info
-        selected_form=select_form(draft,form)
         stage('서식 적용',lambda:write_draft(text,draft.model_dump(),work/'result.docx',form=selected_form))
         if image_data is not None:
             from .document_media import embed_image

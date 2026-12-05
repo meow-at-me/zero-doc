@@ -4,7 +4,7 @@ from lxml import etree as E
 from .drafting import check_draft
 
 def write_draft(source, raw_draft, path, form='auto'):
-    from .webapp import typed_source
+    from .webapp import check_source_text, write_source_paragraphs
     draft = check_draft(raw_draft, source)
     from .public_form import select_form, fill_public_form
     if select_form(draft,form)=='public_report':
@@ -14,7 +14,9 @@ def write_draft(source, raw_draft, path, form='auto'):
     if selected=='official_letter':
         from .official_letter import write_official_letter
         return write_official_letter(source,draft,path)
-    typed_source(path, '\n'.join([draft.title] + [b.text for b in draft.blocks]))
+    paragraphs = [draft.title, *(block.text for block in draft.blocks)]
+    check_source_text('\n'.join(paragraphs))
+    write_source_paragraphs(path, paragraphs)
     ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main'
     q=lambda name:'{'+ns+'}'+name
     with zipfile.ZipFile(path) as z:

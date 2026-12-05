@@ -5,6 +5,33 @@ from zero_doc.drafting import DocumentDraft
 from zero_doc.output_checks import check_pdf
 
 class OutputChecksTests(unittest.TestCase):
+    def test_amount_must_land_in_the_correct_printed_row(self):
+        import pymupdf
+        draft = DocumentDraft.model_validate({'document_type':'Report','title':'Budget','blocks':[
+            {'kind':'table','text':'Costs','source_lines':[1],'table':{'headers':['Item','Amount'],
+             'rows':[{'cells':['Tuition','600'],'source_lines':[1]},
+                     {'cells':['Materials',''],'source_lines':[1]}]}}]})
+        for ruled, shifted, status in [(True,False,'pass'),(True,True,'warning'),(False,True,'warning')]:
+            with self.subTest(ruled=ruled, shifted=shifted), tempfile.TemporaryDirectory() as folder:
+                path = Path(folder)/'budget.pdf'
+                with pymupdf.open() as pdf:
+                    page = pdf.new_page(width=350,height=220)
+                    page.insert_text((25,20),'Budget')
+                    page.insert_text((25,36),'Costs')
+                    if ruled:
+                        for x in (10,20,160,310,320):
+                            page.draw_line((x,50),(x,170))
+                        for y in (50,90,130,170):
+                            page.draw_line((20,y),(310,y))
+                    for y,label in zip((75,115,155),('Item','Tuition','Materials')):
+                        page.insert_text((30,y),label)
+                    page.insert_text((175,75),'Amount')
+                    page.insert_text((175,155 if shifted else 115),'600')
+                    pdf.save(path)
+                result = check_pdf(path,draft)
+                self.assertEqual(result['missing_text'],[])
+                self.assertEqual(result['status'],status)
+
     def test_column_checks_preserve_order_and_multiplicity_across_pages(self):
         import pymupdf
         from zero_doc.drafting import DraftTable
