@@ -6,6 +6,12 @@
 
 왼쪽은 실제 메모 입력 과정, 오른쪽은 같은 메모로 만든 가정통신문의 인쇄 미리보기입니다. 입력칸과 결과를 비교하기 쉽게 나란히 편집하고 대기 시간을 줄였습니다. 앱에서는 메모를 입력한 뒤 같은 화면 아래에서 결과를 확인합니다. [실제 첫 화면 보기](docs/images/workspace.png)
 
+## 현장체험학습 예시
+
+가상 학교의 봄 체험학습 메모로 만든 가정통신문입니다. PDF는 설치 없이 볼 수 있고, HWP는 한글에서 열어 준비물이나 회신 기한을 직접 고칠 수 있습니다. [입력 메모](examples/public_form/spring_field_trip.txt) · [PDF 미리보기](docs/demo/spring-field-trip.pdf) · [HWP 내려받기](docs/demo/spring-field-trip.hwp?raw=1)
+
+세로 영상에는 실제 인쇄 화면과 한글에서 준비물 칸에 ‘모자’를 추가하기 전후의 모습이 담겨 있습니다. [시연 영상 보기](https://raw.githubusercontent.com/meow-at-me/zero-doc/main/docs/demo/spring-field-trip.mp4)
+
 ## 어떤 일을 할 수 있나요?
 
 | 하고 싶은 일 | 사용 방법 |
