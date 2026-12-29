@@ -16,7 +16,7 @@ import webbrowser
 
 from .package import Package, ZeroDocError
 from .pipeline import run_pipeline
-from .environment import office_requirements
+from .environment import discover_backends, office_requirements, office_status
 
 MAX_BODY = 30 * 1024 * 1024
 
@@ -50,13 +50,29 @@ def write_source_paragraphs(path, paragraphs):
 ASSETS = Path(__file__).with_name('web')
 
 
+def installation_status():
+    """Report local availability without exposing paths or invoking external tools."""
+    from .authoring import codex_command
+    try:
+        codex = bool(codex_command())
+    except ZeroDocError:
+        codex = False
+    apps = discover_backends()
+    def check(name, pdf):
+        return office_status(name, apps[name]['executable'], pdf=pdf)['status']
+    return {'codex': codex, 'hwp': check('hancom', False),
+            'hancom_pdf': check('hancom', True), 'word_pdf': check('word', True)}
+
+
 class LocalServer(ThreadingHTTPServer):
     daemon_threads = True
 
     def __init__(self, port=0, workspace=None, previous_workspace=None):
+        from .account import Account
         super().__init__(('127.0.0.1', port), Handler)
         self.token = secrets.token_urlsafe(32)
         self.work = tempfile.TemporaryDirectory(prefix='zero_doc_web_')
+        self.account = Account(self.work.name)
         self.history_root=Path(workspace) if workspace else Path(self.work.name)/'history'
         self.history_root.mkdir(parents=True,exist_ok=True)
         self.history_roots = [self.history_root]
@@ -96,6 +112,7 @@ class LocalServer(ThreadingHTTPServer):
 
     def server_close(self):
         super().server_close()
+        self.account.close()
         if self.job is not None:
             self.job.join()
         self.work.cleanup()
@@ -182,6 +199,12 @@ class Handler(BaseHTTPRequestHandler):
         route = urlsplit(self.path)
         if not self.allowed(route.path.startswith('/api/')):
             return
+        if route.path == '/api/setup':
+            self.respond(installation_status())
+            return
+        if route.path == '/api/account':
+            self.respond({'state': self.server.account.request()})
+            return
         if route.path == '/api/history':
             self.respond({'jobs':[{'id':p.parent.name,'title':json.loads(p.read_text(encoding='utf-8')).get('draft',{}).get('title',p.parent.name)} for p in self.server.saved_reports()]})
             return
@@ -203,6 +226,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_file(path, download=True)
             return
         assets = {'/': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css',
+                  '/account.js': 'account.js',
                   '/iris':'iris.html','/iris.js':'iris.js'}
         if route.path in assets and (ASSETS / assets[route.path]).is_file():
             self.send_file(ASSETS / assets[route.path])
@@ -235,9 +259,25 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(size))
             if not isinstance(data, dict):
                 raise ValueError('object required')
-            if self.path.startswith('/api/iris/'):
+            if self.path == '/api/account':
+                action = data.get('action')
+                if action not in ('login', 'cancel', 'logout') or set(data) != {'action'}:
+                    raise ZeroDocError('invalid_request', '로그인 요청을 확인하세요.', 2)
+                if action == 'logout' and self.server.state.get('state') == 'running':
+                    raise ZeroDocError('busy', '문서 작성이 끝난 뒤 로그아웃하세요.', 2)
+                self.respond({'state': self.server.account.request(action)})
+            elif self.path.startswith('/api/iris/'):
                 from .iris_web import dispatch
                 dispatch(self,self.path.rsplit('/',1)[-1],data)
+            elif self.path == '/api/example':
+                # A fresh DOCX, independent of the current inputs, history, and AI.
+                from .draft_document import write_draft
+                sample = json.loads((ASSETS.parent/'assets/example_notice.json').read_text(encoding='utf-8'))
+                with tempfile.TemporaryDirectory(prefix='zero_doc_example_') as folder:
+                    path = Path(folder)/'zero-doc-example.docx'
+                    write_draft(sample['source'], sample['draft'], path, form='school_notice')
+                    Package(path).inspect()
+                    self.send_file(path, download=True)
             elif self.path == '/api/inspect':
                 self.inspect(data)
             elif self.path == '/api/cancel':
@@ -377,15 +417,31 @@ def create_server(port=0, workspace=None, previous_workspace=None):
     return LocalServer(port,workspace,previous_workspace)
 
 
+def serve_desktop(server):
+    """The launcher owns both pipes. Its exit closes stdin even after a crash."""
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        print(server.origin + '/#' + server.token, flush=True)
+        sys.stdin.readline()
+    finally:
+        server.shutdown()
+        thread.join()
+        server.server_close()
+
+
 def main():
     parser = argparse.ArgumentParser(description='Open the local document workspace.')
     parser.add_argument('--port', type=int, default=0)
     parser.add_argument('--no-browser', action='store_true')
+    parser.add_argument('--desktop', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--workspace', type=Path)
     args = parser.parse_args()
     workspace = args.workspace or Path.home()/'.zero-doc'/'jobs'
     previous_workspace = Path.home()/'.kdoc'/'jobs' if args.workspace is None else None
     server = create_server(args.port, workspace, previous_workspace)
+    if args.desktop:
+        return serve_desktop(server)
     url = server.origin + '/#' + server.token
     print('Local workspace: ' + url)
     print('Keep this terminal open. Completed authoring jobs are retained in the workspace. Ctrl+C to stop.')

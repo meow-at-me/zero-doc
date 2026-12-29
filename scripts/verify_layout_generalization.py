@@ -10,6 +10,7 @@ from zero_doc.package import Package,sha
 from zero_doc.webapp import typed_source
 from zero_doc.pipeline import run_pipeline
 from zero_doc.layout_review import compare_layout,page_geometry,table_border_crossings
+from zero_doc.pdf_reader import open_pdf
 
 
 def verify(root,iris):
@@ -58,8 +59,10 @@ def verify(root,iris):
         p.draw_rect(pymupdf.Rect(20,20,120,60))
         p.insert_text((100,42),'AAAAA',fontsize=12)
         p.insert_text((187,90),'outside',fontsize=14)
-        hits=table_border_crossings(p)
-        outside=page_geometry(p)
+        with open_pdf(pdf.tobytes()) as pages:
+            for page in pages:
+                hits=table_border_crossings(page)
+                outside=page_geometry(page)
         record('합성 페이지 경계와 표 테두리',{'border_crossings':hits,'outside':outside})
         assert hits and outside
     from zero_doc.authoring_pipeline import run_authoring_pipeline

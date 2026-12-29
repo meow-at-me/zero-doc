@@ -36,6 +36,7 @@ async function request(path,body){
   if(!r.ok){const err=await r.json();throw Error(err.error?.message||'요청에 실패했습니다.');}
   return r;
 }
+connectAccount(request, Boolean(token));
 const post=async(action,body)=>(await request('/api/iris/'+action,body)).json();
 function action(id,run){el(id).onclick=async()=>{const buttons=document.querySelectorAll('button');buttons.forEach(b=>b.disabled=true);el('message').textContent='처리 중';try{await run();}catch(e){el('message').textContent=e.message;}finally{buttons.forEach(b=>b.disabled=false);}};}
 action('search',async()=>{const r=await post('search',{query:el('query').value});el('matches').replaceChildren(...r.results.map(d=>new Option(d.title,d.url)));el('url').value=el('matches').value;el('message').textContent=r.results.length+'건';});

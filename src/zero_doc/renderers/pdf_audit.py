@@ -4,16 +4,12 @@ from ..services import ZeroDocError
 
 def inspect_pdf(path, directory):
     try:
-        import pymupdf
+        from ..pdf_reader import open_pdf
     except ImportError:
         raise ZeroDocError('render_dependency_missing','Install zero-doc[render] for PDF analysis.',3)
     try:
-        # Failed file-backed opens can retain a Windows handle until GC.
-        # A bounded in-memory stream keeps rollback independent of library cleanup.
-        if path.stat().st_size > 128 * 1024 * 1024:
-            raise ValueError('PDF exceeds analysis size limit')
-        with pymupdf.open(stream=path.read_bytes(), filetype='pdf') as doc:
-            if not doc.is_pdf or doc.is_encrypted or not 1 <= len(doc) <= 200:
+        with open_pdf(path) as doc:
+            if not 1 <= len(doc) <= 200:
                 raise ValueError('Unsupported PDF')
             images, signals = [], []
             for i,page in enumerate(doc):
@@ -26,7 +22,7 @@ def inspect_pdf(path, directory):
                                 'empty_text':'warning' if not text else 'pass',
                                 'note':'An empty text layer can also mean an image-only or drawing-only page.' if not text else ''})
                 name = f'page-{i+1:03d}.png'
-                page.get_pixmap(matrix=pymupdf.Matrix(1.3,1.3)).save(directory/name)
+                page.save_png(directory/name)
                 images.append(name)
             return {'pages':len(doc),'images':images,'page_signals':signals}
     except ZeroDocError: raise

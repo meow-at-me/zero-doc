@@ -37,6 +37,7 @@ class OutputChecksTests(unittest.TestCase):
         from zero_doc.drafting import DraftTable
         from zero_doc.printed_tables import inspect_tables
         from zero_doc.layout_review import table_border_crossings
+        from zero_doc.pdf_reader import open_pdf
         table=DraftTable.model_validate({'headers':['first','second'],'rows':[
             {'cells':['X X','Y Y'],'source_lines':[1]}]})
         for second_page,expected in [(['X','Y'],'pass'),(['Y','X'],'needs_review'),(['','Y'],'needs_review')]:
@@ -49,9 +50,11 @@ class OutputChecksTests(unittest.TestCase):
                         p.draw_rect((20,y,180,y+0.5),color=None,fill=(0,0,0))
                     for x,label,value in zip((25,105),table.headers,values):
                         p.insert_text((x,40),label);p.insert_text((x,80),value)
-                self.assertEqual(inspect_tables(pdf,[table])[0]['status'],expected)
+                with open_pdf(pdf.tobytes()) as pages:
+                    self.assertEqual(inspect_tables(pages,[table])[0]['status'],expected)
                 p.insert_text((95,90),'MMMM',fontsize=13)
-                self.assertTrue(table_border_crossings(p))
+                with open_pdf(pdf.tobytes()) as pages:
+                    self.assertTrue(any(table_border_crossings(page) for page in pages))
 
     def test_detects_missing_rendered_content(self):
         import pymupdf

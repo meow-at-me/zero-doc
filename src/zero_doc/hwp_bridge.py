@@ -13,7 +13,7 @@ import unicodedata
 import zlib
 from .atomic_io import publish_file
 from .package import Package, ZeroDocError, sha, inspected_text
-from .renderers.service import backend_lock, _cleanup_backend, _prepare_copy
+from .renderers.service import backend_lock, _cleanup_backend, _prepare_copy, worker_command
 
 FORMATS={'.docx':'OOXML','.hwpx':'HWPX','.hwp':'HWP'}
 
@@ -83,7 +83,7 @@ def _execute_worker(job,timeout):
     job_path=Path(job['work'])/'job.json';job_path.write_text(json.dumps(job),encoding='utf-8')
     env=os.environ.copy()
     env['PYTHONPATH']=str(Path(__file__).resolve().parents[1])+os.pathsep+env.get('PYTHONPATH','')
-    proc=subprocess.Popen([sys.executable,'-m','zero_doc.hwp_conversion_worker',str(job_path)],
+    proc=subprocess.Popen(worker_command('zero_doc.hwp_conversion_worker', job_path),
         env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
         creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
     try:proc.wait(timeout=timeout)

@@ -6,6 +6,7 @@ from lxml import etree as E
 from zero_doc.draft_tables import make_table, q, section_box
 from zero_doc.drafting import DraftBlock
 from zero_doc.layout_review import compare_layout, page_geometry, table_border_crossings
+from zero_doc.pdf_reader import open_pdf
 
 
 class FlowTests(unittest.TestCase):
@@ -49,12 +50,16 @@ class FlowTests(unittest.TestCase):
             p=doc.new_page(width=200,height=180)
             p.draw_rect(pymupdf.Rect(20,20,120,60))
             p.insert_text((30,42),'safe',fontsize=12)
-            self.assertFalse(table_border_crossings(p))
-            self.assertFalse(page_geometry(p))
+            with open_pdf(doc.tobytes()) as pages:
+                for page in pages:
+                    self.assertFalse(table_border_crossings(page))
+                    self.assertFalse(page_geometry(page))
             p.insert_text((100,42),'AAAAA',fontsize=12)
             p.insert_text((189,90),'outside',fontsize=14)
-            self.assertTrue(table_border_crossings(p))
-            self.assertTrue(page_geometry(p))
+            with open_pdf(doc.tobytes()) as pages:
+                for page in pages:
+                    self.assertTrue(table_border_crossings(page))
+                    self.assertTrue(page_geometry(page))
 
     def test_new_page_break_distinct_from_section_moving_intact(self):
         with tempfile.TemporaryDirectory() as t:

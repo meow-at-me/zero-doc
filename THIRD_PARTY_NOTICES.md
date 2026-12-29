@@ -15,6 +15,14 @@
 
 기본 설치는 lxml과 Pydantic을 사용합니다. lxml에는 BSD 계열 조건이 적용되며 libxml2와 libxslt에는 각각의 고지가 있습니다. Pydantic은 MIT 라이선스로 제공합니다. [lxml 고지](https://lxml.de/copyright.html) · [Pydantic 라이선스](https://github.com/pydantic/pydantic/blob/main/LICENSE)
 
-`render` 옵션은 olefile, psutil, PyMuPDF를 추가하고 Windows에서는 pywin32도 설치합니다. 각 패키지의 배포본에 해당 이용 조건이 들어 있습니다. PyMuPDF는 AGPLv3 또는 Artifex 상용 라이선스로 제공합니다. [PyMuPDF 라이선스](https://pymupdf.io/licensing)
+`render` 옵션은 olefile, psutil, pypdfium2와 Pillow를 추가하고 Windows에서는 pywin32도 설치합니다. PDF를 읽을 때는 [pypdfium2와 PDFium](https://pypi.org/project/pypdfium2/), 이미지를 읽고 저장할 때는 [Pillow](https://pillow.readthedocs.io/en/stable/about.html)를 사용합니다. PyMuPDF는 개발자가 테스트용 PDF를 만드는 데 쓰며 Windows 배포판에는 포함하지 않습니다.
 
-한컴오피스 한글, Microsoft Word, Codex CLI와 글꼴은 사용자 환경에 설치된 사본을 사용합니다.
+한컴오피스 한글, Microsoft Word와 글꼴은 사용자 환경에 설치된 사본을 사용합니다. 소스에서 실행할 때는 사용자가 설치한 Codex를 사용합니다.
+
+## Windows 설치판과 무설치판
+
+두 버전은 CPython 3.14 임베디드 배포본과 기본·출력 패키지를 함께 제공합니다. Python의 고지는 설치 폴더의 `runtime/LICENSE.txt`에, 라이브러리별 고지는 `runtime/Lib/site-packages` 아래 각 패키지의 `*.dist-info` 폴더에 있습니다. PDFium 및 함께 제공되는 라이브러리의 고지는 `pypdfium2-*.dist-info/licenses`에 있습니다.
+
+설치 프로그램은 [Inno Setup](https://jrsoftware.org/isinfo.php)으로 만듭니다. 빌드에 쓰는 라이브러리 버전과 SHA-256은 저장소의 `packaging/windows/requirements.txt`에 기록합니다.
+
+Windows 두 버전에는 OpenAI의 [Codex 0.180.0](https://github.com/openai/codex/releases/tag/rust-v0.180.0) Windows x64 실행 파일을 변경 없이 포함합니다. 해당 프로그램의 Apache 2.0 라이선스와 저작권 고지는 설치 폴더의 `runtime/zero_doc/bin/LICENSE`와 `runtime/zero_doc/bin/NOTICE`에 있습니다.

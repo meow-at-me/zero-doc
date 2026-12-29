@@ -3,14 +3,15 @@ requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 [project]
 name = "zero-doc"
-version = "0.1.0"
+version = "0.1.1"
 description = "Korean document drafting and form filling for DOCX, HWPX and HWP"
 readme = "README.md"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
 requires-python = ">=3.11"
 dependencies = ["lxml>=5,<7", "pydantic>=2,<3"]
 [project.optional-dependencies]
-render = ["olefile>=0.47,<1", "PyMuPDF>=1.24,<2", "psutil>=5.9,<8", "pywin32>=306; sys_platform == 'win32'"]
+render = ["olefile>=0.47,<1", "pypdfium2>=5.16.1,<6", "Pillow>=12,<13", "psutil>=5.9,<8", "pywin32>=306; sys_platform == 'win32'"]
+test = ["pytest>=8", "PyMuPDF>=1.24,<3", "playwright>=1.40"]
 [project.scripts]
 zero-doc = "zero_doc.cli:main"
 zero-doc-web = "zero_doc.webapp:main"

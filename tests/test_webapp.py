@@ -1,10 +1,12 @@
 import base64
+from io import BytesIO
 from http.client import HTTPConnection
 import json
 from pathlib import Path
 import threading
 import unittest
 from unittest.mock import patch
+from zipfile import ZipFile
 
 from zero_doc.webapp import create_server, MAX_BODY
 
@@ -36,6 +38,46 @@ class WebAppTests(unittest.TestCase):
     def inputs(self):
         return {role: {'name': path.name, 'data': base64.b64encode(path.read_bytes()).decode()}
                 for role, path in [('source', D/'original.docx'), ('template', D/'reference_form.docx')]}
+
+    def test_offline_example_keeps_the_current_job_and_does_not_call_codex(self):
+        self.assertEqual(self.request('POST', '/api/inspect', self.inputs())[0], 200)
+        old = self.server.documents
+        with patch('zero_doc.authoring.subprocess.run') as run:
+            status, body = self.request('POST', '/api/example', {})
+            run.assert_not_called()
+        self.assertEqual(status, 200)
+        with ZipFile(BytesIO(body)) as document:
+            self.assertIn('3학년 현장체험학습 안내', document.read('word/document.xml').decode())
+        self.assertIs(self.server.documents, old)
+        self.assertEqual(self.server.saved_reports(), [])
+        self.assertEqual(self.request('POST', '/api/example', {}, {'X-Zero-Doc-Token': ''})[0], 403)
+
+    def test_setup_is_passive_and_private(self):
+        apps = {'word': {'executable': 'private/file'}, 'hancom': {'executable': None}}
+        with patch('zero_doc.webapp.discover_backends', return_value=apps), \
+             patch('zero_doc.authoring.codex_command', return_value=['private/codex']), \
+             patch('zero_doc.authoring.subprocess.run') as run:
+            status, body = self.request('GET', '/api/setup')
+            run.assert_not_called()
+        self.assertEqual(status, 200)
+        self.assertTrue(json.loads(body)['codex'])
+        self.assertNotIn(b'private', body)
+        self.assertEqual(self.request('GET', '/api/setup', headers={'X-Zero-Doc-Token': ''})[0], 403)
+
+    def test_account_actions_require_session_and_accept_no_arguments(self):
+        with patch.object(self.server.account, 'request', return_value='pending') as action:
+            for body in ({'action': 'exec'}, {'action': 'login', 'text': 'private'}, {}):
+                self.assertEqual(self.request('POST', '/api/account', body)[0], 400)
+            self.assertEqual(self.request('GET', '/api/account', headers={'X-Zero-Doc-Token': ''})[0], 403)
+            self.assertEqual(self.request('POST', '/api/account', {'action': 'login'},
+                                          {'Origin': 'https://example.com'})[0], 403)
+            self.server.state['state'] = 'running'
+            self.assertEqual(self.request('POST', '/api/account', {'action': 'logout'})[0], 400)
+            action.assert_not_called()
+            self.server.state['state'] = 'idle'
+            status, response = self.request('POST', '/api/account', {'action': 'login'})
+            self.assertEqual((status, json.loads(response)), (200, {'state': 'pending'}))
+            action.assert_called_once_with('login')
 
     def test_pipeline_download(self):
         status, body = self.request('POST', '/api/inspect', self.inputs())

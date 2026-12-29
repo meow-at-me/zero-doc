@@ -92,16 +92,16 @@ def prepare_proposal(template, materials=(), bundle=None):
             chunks=[('PrvText',excerpt)]
             unsupported.append({'file':str(path),'sha256':digest,'status':'preview_only' if excerpt else 'no_text'})
         elif path.suffix.lower() == '.pdf':
-            import pymupdf
+            from .pdf_reader import open_pdf
             chunks = []
-            with pymupdf.open(path) as pdf:
+            with open_pdf(path) as pdf:
                 for i, page in enumerate(pdf, 1):
                     locator = f'page-{i}'
                     text = page.get_text()
                     if not text.strip():
                         try:
-                            text = page.get_text(textpage=page.get_textpage_ocr(language='kor+eng', full=True))
-                            locator += '-ocr'
+                            text = page.ocr_text()
+                            if text.strip(): locator += '-ocr'
                         except (RuntimeError, OSError):
                             pass
                         unsupported.append({'file': str(path), 'sha256': digest, 'locator': locator,
@@ -234,8 +234,8 @@ def compliance_report(contract, checks, rendering, pdf_path=None):
     if contract.section_limits:
         pages_text = []
         if observed and pdf_path:
-            import pymupdf
-            with pymupdf.open(pdf_path) as pdf:
+            from .pdf_reader import open_pdf
+            with open_pdf(pdf_path) as pdf:
                 pages_text = [''.join(p.get_text().split()) for p in pdf]
         for rule in contract.section_limits:
             joined = '\f'.join(pages_text)

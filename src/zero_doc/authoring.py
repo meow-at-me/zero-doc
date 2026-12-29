@@ -4,13 +4,19 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 from time import perf_counter
 from pydantic import ValidationError
 from .drafting import DocumentDraft, check_draft, AUTHORING_INSTRUCTIONS
 from .package import ZeroDocError
 
+BUNDLED_CODEX = Path(__file__).resolve().parent / 'bin' / 'codex.exe'
+
+
 def codex_command():
+    if sys.platform == 'win32' and BUNDLED_CODEX.is_file():
+        return [str(BUNDLED_CODEX)]
     executable = shutil.which('codex.exe') or shutil.which('codex')
     if executable and Path(executable).suffix.lower() not in ('.cmd','.bat','.ps1'):
         return [executable]
@@ -23,7 +29,7 @@ def codex_command():
     node = shutil.which('node')
     if node and entry and entry.is_file():
         return [node, str(entry)]
-    raise ZeroDocError('authoring_unavailable', 'Codex를 설치하고 로그인한 뒤 다시 실행하세요.', 3)
+    raise ZeroDocError('authoring_unavailable', 'AI 연결 프로그램이 없습니다. 최신 zero-doc 설치판이나 무설치판을 사용하세요.', 3)
 
 def author_document(text, timeout=150, profile='auto', form='auto'):
     if not isinstance(text,str) or not text.strip() or len(text)>12000:

@@ -47,12 +47,18 @@ def _cleanup_backend(lease):
         return 'not_confirmed'
 
 
+def worker_command(module, job_path):
+    # The desktop runtime uses its own packages and must not create caches on disk.
+    flags = ['-I', '-B'] if sys.flags.isolated else []
+    return [sys.executable, *flags, '-m', module, str(job_path)]
+
+
 def _execute_worker(job, timeout):
     if sys.platform != 'win32':
         raise ZeroDocError('backend_unavailable','Desktop Word/Hancom rendering requires Windows.',3)
     job_path = Path(job['work'])/'job.json'
     job_path.write_text(json.dumps(job),encoding='utf-8')
-    command = [sys.executable,'-m','zero_doc.renderers.worker',str(job_path)]
+    command = worker_command('zero_doc.renderers.worker', job_path)
     env = os.environ.copy()
     env['PYTHONPATH'] = str(Path(__file__).resolve().parents[2]) + os.pathsep + env.get('PYTHONPATH','')
     proc = subprocess.Popen(command,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,

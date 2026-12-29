@@ -69,8 +69,8 @@ def run_pipeline(source, plan, output_dir, template=None, backend=None, timeout=
                 layout_review=stage('compare_page_flow',lambda: compare_layout(work/'original-preview/document.pdf',
                                         artifacts/'preview/document.pdf',expected))
             except ZeroDocError as exc:
-                import pymupdf
-                with pymupdf.open(artifacts/'preview/document.pdf') as pdf:
+                from .pdf_reader import open_pdf
+                with open_pdf(artifacts/'preview/document.pdf') as pdf:
                     missing=missing_content(pdf,expected)
                 layout_review={'status':'failed' if missing else 'not_checked','reason':exc.code,'missing_mapped_text':missing}
         if rendering.get('checks',{}).get('page_geometry')=='warning':

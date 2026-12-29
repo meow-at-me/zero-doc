@@ -11,7 +11,7 @@ async function api(path, body) {
   return response;
 }
 function setBusy(value){busy=value;document.querySelectorAll('button,input,select,textarea').forEach(el=>el.disabled=value);$('cancel-job').hidden=!value;$('cancel-job').disabled=false;if(!value&&$('template-mode').value==='default')$('source-mode').disabled=true;}
-async function fileData(input){const file=input.files[0];if(!file)throw new Error('원문과 기준 서식을 모두 선택하세요.');if(file.size>12*1024*1024)throw new Error('화면에서는 파일당 12MB까지 처리합니다. 큰 문서는 CLI를 이용하세요.');return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve({name:file.name,data:reader.result.split(',')[1]});reader.onerror=()=>reject(new Error('파일을 읽지 못했습니다.'));reader.readAsDataURL(file);});}
+async function fileData(input){const file=input.files[0];if(!file)throw new Error('원문과 기준 서식을 모두 선택하세요.');if(file.size>12*1024*1024)throw new Error('파일 크기가 12MB를 넘습니다. 용량을 줄인 뒤 다시 선택하세요.');return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve({name:file.name,data:reader.result.split(',')[1]});reader.onerror=()=>reject(new Error('파일을 읽지 못했습니다.'));reader.readAsDataURL(file);});}
 function renderNodes(kind){const box=$(kind+'-nodes');box.replaceChildren();const query=$(kind+'-search').value.toLocaleLowerCase();for(const node of docs[kind].nodes){if(!node.text.toLocaleLowerCase().includes(query)&&!node.id.includes(query))continue;const button=document.createElement('button');button.className='node';button.classList.toggle('selected',chosen[kind]===node.id);button.classList.toggle('protected',kind==='template'&&plan.protected_node_ids.includes(node.id));button.setAttribute('aria-pressed',String(chosen[kind]===node.id));const label=document.createElement('small');label.textContent=node.id+(kind==='template'&&plan.protected_node_ids.includes(node.id)?' · 보호됨':'');button.append(label,document.createTextNode(node.text||'(빈 문단)'));button.onclick=()=>{chosen[kind]=node.id;renderNodes(kind);};box.append(button);}}
 function redraw(){renderNodes('source');renderNodes('template');const connected=new Set(plan.slots.flatMap(s=>s.source_node_ids));const nonempty=docs.source.nodes.filter(n=>n.text.trim());$('coverage').textContent=`원문 ${nonempty.filter(n=>connected.has(n.id)).length} / ${nonempty.length}개 연결`;const list=$('mappings');list.replaceChildren();for(const slot of plan.slots){const row=document.createElement('div');const text=document.createElement('span');text.textContent=`${slot.source_node_ids.join(', ')} → ${slot.target_id} · ${docs.source.nodes.find(n=>n.id===slot.source_node_ids[0])?.text.slice(0,80)||''}`;const remove=document.createElement('button');remove.textContent='연결 해제';remove.onclick=()=>{plan.slots=plan.slots.filter(s=>s!==slot);redraw();};row.append(text,remove);list.append(row);}}
 $('inspect').onclick=async()=>{try{setBusy(true);status('문서 구조를 읽고 있습니다.');const source=$('source-mode').value==='text'?{text:$('source-text').value}:await fileData($('source')),template=await fileData($('template'));docs=await(await api('/api/inspect',{source,template})).json();plan={schema_version:'1',source_sha256:docs.source.source_sha256,template_sha256:docs.template.source_sha256,grow_mapped_rows:docs.template.format==='docx',slots:[],protected_node_ids:[]};chosen={};$('workspace').hidden=false;$('result').hidden=true;redraw();status('문단 연결 대기');}catch(e){status(e.message,true);}finally{setBusy(false);}};
@@ -20,9 +20,10 @@ $('connect').onclick=()=>{if(!chosen.source||!chosen.template)return status('양
 $('protect').onclick=()=>{const id=chosen.template;if(!id)return status('보호할 서식 문단을 선택하세요.',true);if(plan.slots.some(s=>s.target_id===id))return status('연결을 먼저 해제한 뒤 보호하세요.',true);plan.protected_node_ids=plan.protected_node_ids.includes(id)?plan.protected_node_ids.filter(n=>n!==id):[...plan.protected_node_ids,id];redraw();};
 $('plan').onchange=async()=>{try{const candidate=JSON.parse(await $('plan').files[0].text());if(candidate.source_sha256!==plan.source_sha256||candidate.template_sha256!==plan.template_sha256)throw new Error('현재 원문·서식과 다른 작업 계획입니다.');if(!Array.isArray(candidate.slots))throw new Error('작업 계획의 연결 목록이 올바르지 않습니다.');plan={...candidate,protected_node_ids:candidate.protected_node_ids||[]};redraw();status('작업 계획을 불러왔습니다.');}catch(e){status(e.message,true);}};
 async function download(name,preview=false){const response=await api('/api/download?name='+encodeURIComponent(name));const url=URL.createObjectURL(await response.blob());if(preview){if(previewURL)URL.revokeObjectURL(previewURL);previewURL=url;const page=document.createElement('img');page.src=url;page.alt='생성된 문서 첫 페이지';$('preview').replaceChildren(page);$('preview').hidden=false;}else{const link=document.createElement('a');link.href=url;link.download=name.split('/').pop();link.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}}
-async function poll(){try{const job=await(await api('/api/status')).json();if(job.state==='running'){const step=job.stages?.find(s=>s.status==='running');if(step)status(step.name+' 중');setTimeout(poll,800);return;}setBusy(false);if(job.state!=='complete')throw new Error(job.error?.message||job.error||'문서를 생성하지 못했습니다.');$('result').hidden=false;renderDraft(job.report);buildEditor(job.report);refreshHistory();$('report').textContent=JSON.stringify(job.report,null,2);$('result-summary').textContent=`미입력 항목 ${(job.report.needs_input||[]).length}개 · PDF: ${({'not_checked':'미생성','failed':'실패','success':'완료','pass':'완료','needs_review':'출력 완료 · 검토 필요'}[job.report.rendering?.status]||job.report.rendering?.status||'미검사')}`;$('downloads').replaceChildren();$('preview').hidden=true;for(const name of job.artifacts||[]){if(!/\.(hwpx?|docx|pdf)$/i.test(name))continue;const button=document.createElement('button');button.className='secondary';button.textContent=name===job.report.result?'검토용 문서 내려받기':name.startsWith('result.')?name+' 내려받기':name.endsWith('.pdf')?'PDF 내려받기':name;button.onclick=()=>download(name).catch(e=>status(e.message,true));$('downloads').append(button);}await configurePreviews(job.artifacts||[]);status(job.report.layout_review?.status==='failed'?'출력물에서 입력 내용이 누락됐습니다. 해당 표 행의 높이와 입력 위치를 확인하세요.':job.report.status==='failed'?'양식 준수 검사 실패 · 결과 보고서를 확인하세요.':job.report.layout_review?.status==='warning'?'쪽 나눔 또는 테두리 겹침 검토 필요 · 검사 결과에서 페이지를 확인하세요.':job.report.rendering?.status==='failed'?'문서는 저장됐지만 페이지 출력에 실패했습니다. 수정본 출력으로 다시 시도하세요.':job.report.output_review?.status==='warning'?'인쇄 결과에 확인할 항목이 있습니다. 초안 위의 안내를 확인하세요.':'문서 생성됨 · 확인 항목과 출력 페이지를 검토하세요.',job.report.status==='failed'||job.report.rendering?.status==='failed'||job.report.output_review?.status==='warning');$('result').scrollIntoView({behavior:'smooth'});}catch(e){setBusy(false);status(e.message,true);}}
+async function poll(){try{const job=await(await api('/api/status')).json();if(job.state==='running'){const step=job.stages?.find(s=>s.status==='running');if(step)status(step.name+' 중');setTimeout(poll,800);return;}setBusy(false);if(job.error?.code==='authoring_failed') refreshAccount();if(job.state!=='complete')throw new Error(job.error?.message||job.error||'문서를 생성하지 못했습니다.');$('result').hidden=false;renderDraft(job.report);buildEditor(job.report);refreshHistory();$('report').textContent=JSON.stringify(job.report,null,2);$('result-summary').textContent=`미입력 항목 ${(job.report.needs_input||[]).length}개 · PDF: ${({'not_checked':'미생성','failed':'실패','success':'완료','pass':'완료','needs_review':'출력 완료 · 검토 필요'}[job.report.rendering?.status]||job.report.rendering?.status||'미검사')}`;$('downloads').replaceChildren();$('preview').hidden=true;for(const name of job.artifacts||[]){if(!/\.(hwpx?|docx|pdf)$/i.test(name))continue;const button=document.createElement('button');button.className='secondary';button.textContent=name===job.report.result?'검토용 문서 내려받기':name.startsWith('result.')?name+' 내려받기':name.endsWith('.pdf')?'PDF 내려받기':name;button.onclick=()=>download(name).catch(e=>status(e.message,true));$('downloads').append(button);}await configurePreviews(job.artifacts||[]);status(job.report.layout_review?.status==='failed'?'출력물에서 입력 내용이 누락됐습니다. 해당 표 행의 높이와 입력 위치를 확인하세요.':job.report.status==='failed'?'양식 준수 검사 실패 · 결과 보고서를 확인하세요.':job.report.layout_review?.status==='warning'?'쪽 나눔 또는 테두리 겹침 검토 필요 · 검사 결과에서 페이지를 확인하세요.':job.report.rendering?.status==='failed'?'문서는 저장됐지만 페이지 출력에 실패했습니다. 수정본 출력으로 다시 시도하세요.':job.report.output_review?.status==='warning'?'인쇄 결과에 확인할 항목이 있습니다. 초안 위의 안내를 확인하세요.':'문서 생성됨 · 확인 항목과 출력 페이지를 검토하세요.',job.report.status==='failed'||job.report.rendering?.status==='failed'||job.report.output_review?.status==='warning');$('result').scrollIntoView({behavior:'smooth'});}catch(e){setBusy(false);status(e.message,true);}}
 $('run').onclick=async()=>{try{if(!plan.slots.length)throw new Error('먼저 내용을 넣을 위치를 연결하세요.');setBusy(true);$('result').hidden=true;status('문서 생성 중');const file=$('proposal-contract').files[0];const contract=file?JSON.parse(await file.text()):undefined;if(file&&(!contract||typeof contract!=='object'||Array.isArray(contract)))throw new Error('양식 규칙 JSON을 확인하세요.');await api('/api/run',{plan:contract?{...plan,grow_mapped_rows:!!contract.grow_mapped_rows,compact_body_spacing:!!contract.compact_body_spacing}:plan,contract,backend:$('backend').value||null});poll();}catch(e){setBusy(false);status(e.message,true);}};
-if(!token){status('접근 세션이 없습니다. 실행 명령으로 열린 브라우저 주소를 사용하세요.',true);setBusy(true);}
+if(!token){status('접근 세션이 없습니다. zero-doc 창에서 브라우저를 다시 열어 주세요.',true);setBusy(true);}
+const refreshAccount = connectAccount(api, Boolean(token));
 
 const helpToggle=$("help-toggle");function closeHelp(){ $("help-panel").hidden=true;helpToggle.setAttribute("aria-expanded","false"); }
 helpToggle.onclick=()=>{const open=$("help-panel").hidden;$("help-panel").hidden=!open;helpToggle.setAttribute("aria-expanded",String(open));};
@@ -33,7 +34,7 @@ function invalidateSource(){sessionStorage.setItem('zero-doc-memo',$('source-tex
 $("source-mode").onchange=()=>{$("source-file-label").hidden=$("source-mode").value!=="file";$("source-text-label").hidden=$("source-mode").value!=="text";invalidateSource();};
 $("source-text").oninput=invalidateSource;
 
-function updateFormMode(){const quick=$('template-mode').value==='default';$('authoring-notice').hidden=!quick;$('quick-backend').closest('.output-options').hidden=!quick;$('custom-template').hidden=quick;$('quick-create').hidden=!quick;$('inspect').hidden=quick;$('figure-image').closest('label').hidden=!quick;if(quick&&$('source-mode').value==='file'){$('source-mode').value='text';$('source-mode').onchange();}$('source-mode').disabled=quick;}
+function updateFormMode(){const quick=$('template-mode').value==='default';$('authoring-notice').hidden=!quick;$('quick-backend').closest('.output-options').hidden=!quick;$('custom-template').hidden=quick;$('ai-submit').hidden=!quick;$('inspect').hidden=quick;$('figure-image').closest('label').hidden=!quick;if(quick&&$('source-mode').value==='file'){$('source-mode').value='text';$('source-mode').onchange();}$('source-mode').disabled=quick;}
 $('template-mode').onchange=()=>{invalidateSource();updateFormMode();};
 $('quick-create').onclick=async()=>{try{if($('source-mode').value!=='text')throw new Error('기본 서식은 직접 입력을 선택하세요.');if(!$('source-text').value.trim())throw new Error('제목과 본문을 입력하세요.');setBusy(true);$('result').hidden=true;status('문장 작성·문서 출력 중');await api('/api/run',{default_template:true,image:$('figure-image').files.length?await fileData($('figure-image')):null,text:$('source-text').value,backend:$('quick-backend').value||null,profile:$('writing-profile').value,form:$('default-form').value,output_format:$('output-format').value});poll();}catch(e){setBusy(false);status(e.message,true);}};
 updateFormMode();
@@ -42,7 +43,7 @@ function updatePreviewBackend() {
   const hwp = $('output-format').value === 'hwp';
   const preview = $('quick-pdf');
   preview.value = hwp ? 'hancom' : 'word';
-  preview.textContent = hwp ? 'PDF 생성 (한글 + 추가 설치)' : 'PDF 생성 (Word + 추가 설치)';
+  preview.textContent = hwp ? 'PDF 생성 (한글 필요)' : 'PDF 생성 (Word 필요)';
 }
 $('output-format').onchange = updatePreviewBackend;
 
@@ -127,9 +128,68 @@ function buildEditor(report){if(report.form?.id)$('default-form').value=report.f
   }
 }
 $('recompile').onclick=async()=>{try{setBusy(true);status('수정본 검사·출력 중');await api('/api/recompile',{edited_draft:editableDraft,form:$('default-form').value,output_format:$('output-format').value,backend:$('quick-backend').value||null});poll();}catch(e){setBusy(false);status(e.message,true);}};
-async function refreshHistory(){const data=await(await api('/api/history')).json();const select=$('job-history');select.replaceChildren();for(const job of data.jobs){const option=document.createElement('option');option.value=job.id;option.textContent=job.title+' · '+job.id;select.append(option);}}
+async function refreshHistory(){const data=await(await api('/api/history')).json();const select=$('job-history');$('history-controls').hidden=!data.jobs.length;select.replaceChildren();for(const job of data.jobs){const option=document.createElement('option');option.value=job.id;option.textContent=job.title+' · '+job.id;select.append(option);}}
 $('restore-job').onclick=async()=>{try{await api('/api/restore',{job_id:$('job-history').value});await poll();const response=await api('/api/download?name=source.txt');$('source-text').value=await response.text();}catch(e){status(e.message,true);}};
-async function restoreSession(){if(!token)return;try{$('source-text').value=sessionStorage.getItem('zero-doc-memo')||'';await refreshHistory();const state=await(await api('/api/status')).json();if(state.state==='running'){setBusy(true);poll();}else if(state.state==='complete'){await poll();if(!$('source-text').value){$('source-text').value=await(await api('/api/download?name=source.txt')).text();}}}catch(e){status(e.message,true);}}
+async function restoreSession(){if(!token)return;try{$('source-text').value=sessionStorage.getItem('zero-doc-memo')||'';await refreshHistory();const state=await(await api('/api/status')).json();if(state.state==='running'){setBusy(true);poll();}else if(state.state==='complete'){await poll();if(!$('source-text').value&&state.artifacts?.includes('source.txt')){$('source-text').value=await(await api('/api/download?name=source.txt')).text();}}}catch(e){status(e.message,true);}}
 restoreSession();
+
+$('example-docx').onclick = async () => {
+  const info = $('example-info');
+  $('example-docx').disabled = true;
+  info.textContent = '예제 문서를 만들고 있습니다.';
+  try {
+    const response = await api('/api/example', {});
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'zero-doc-example.docx';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    info.textContent = '예제를 만들었습니다. 브라우저 다운로드 목록에서 zero-doc-example.docx를 확인하세요.';
+  } catch (e) {
+    info.textContent = '예제를 만들지 못했습니다. ' + e.message;
+  } finally {
+    $('example-docx').disabled = busy;
+  }
+};
+
+async function checkSetup() {
+  const list = $('setup-list');
+  const note = $('setup-note');
+  $('refresh-setup').disabled = true;
+  note.textContent = '설치 상태를 확인하고 있습니다.';
+  list.replaceChildren();
+  try {
+    const setup = await (await api('/api/setup')).json();
+    const add = (feature, result) => {
+      const label = document.createElement('dt');
+      const detail = document.createElement('dd');
+      label.textContent = feature;
+      detail.textContent = result;
+      list.append(label, detail);
+    };
+    add('DOCX 서식 채우기', '이 PC에서 사용 가능');
+    add('메모 자동 작성', setup.codex ? 'AI 연결 프로그램 있음' : '최신 zero-doc 설치판이나 무설치판 필요');
+    for (const [title, key, app] of [
+      ['HWP 저장', 'hwp', '한글'], ['HWP 미리보기', 'hancom_pdf', '한글'],
+      ['DOCX 미리보기', 'word_pdf', 'Word']
+    ]) {
+      const messages = {
+        detected: app + ' 감지',
+        application_not_detected: app + ' 설치를 확인하세요.',
+        missing_dependencies: '추가 패키지 필요 · 설치판을 다시 설치하거나 README의 설치 방법을 확인하세요.',
+        requires_windows: 'Windows와 ' + app + ' 필요'
+      };
+      add(title, messages[setup[key]] || '확인하지 못했습니다.');
+    }
+    note.textContent = '이 PC에서 찾은 프로그램입니다. 실제 문서 출력은 검사하지 않습니다.';
+  } catch (e) {
+    note.textContent = '설치 상태를 확인하지 못했습니다. zero-doc에서 브라우저를 다시 열어 주세요.';
+  } finally {
+    $('refresh-setup').disabled = busy;
+  }
+}
+$('refresh-setup').onclick = () => { checkSetup(); refreshAccount(); };
+if (token) checkSetup();
 
 $('cancel-job').onclick=async()=>{await api('/api/cancel',{});status('취소 요청됨 · 현재 단계가 끝나면 중단합니다.');};

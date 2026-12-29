@@ -10,14 +10,15 @@ def validate_image(data):
     elif data.startswith(b'\xff\xd8\xff'):ext='jpeg'
     else:raise ZeroDocError('invalid_image','PNG/JPEG 이미지를 선택하세요.',2)
     try:
-        import pymupdf
+        from io import BytesIO
+        from PIL import Image
     except ImportError as exc:
-        raise ZeroDocError('image_dependency_missing', '이미지 첨부에는 PyMuPDF가 필요합니다. README의 HWP·PDF 추가 설치 명령을 실행하세요.', 3) from exc
+        raise ZeroDocError('image_dependency_missing', '이미지 첨부에 필요한 Pillow가 없습니다. 설치 상태를 확인하세요.', 3) from exc
     try:
-        with pymupdf.open(stream=data,filetype=ext) as doc:
-            box=doc[0].rect
-            width,height=box.width,box.height
+        with Image.open(BytesIO(data),formats=[ext.upper()]) as image:
+            width,height=image.size
             if width<=0 or height<=0 or width*height>40000000:raise ValueError()
+            image.verify()
     except Exception as exc:raise ZeroDocError('invalid_image','이미지를 읽을 수 없습니다.',2) from exc
     return ext,width,height
 

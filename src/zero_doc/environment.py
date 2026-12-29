@@ -30,7 +30,8 @@ def office_requirements(backend, *, pdf):
     if backend == 'hancom' and not pdf:
         modules['olefile'] = ('olefile',)
     if pdf:
-        modules['PyMuPDF'] = ('pymupdf',)
+        modules['pypdfium2'] = ('pypdfium2',)
+        modules['Pillow'] = ('PIL',)
     return [package for package, names in modules.items()
             if any(find_spec(name) is None for name in names)]
 

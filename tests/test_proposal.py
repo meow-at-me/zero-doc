@@ -83,7 +83,7 @@ class ProposalTests(unittest.TestCase):
     def test_section_without_unique_boundaries_is_not_checked(self):
         from unittest.mock import patch
         c = Contract(**self.contract,section_limits=[{'first':'title','last':'end','max_pages':1}])
-        with patch('pymupdf.open') as opened:
+        with patch('zero_doc.pdf_reader.open_pdf') as opened:
             from unittest.mock import Mock
             opened.return_value.__enter__.return_value=[
                 Mock(get_text=lambda:'title'),Mock(get_text=lambda:'title end')]

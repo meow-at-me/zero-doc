@@ -59,7 +59,7 @@ def page_grids(page):
         else:
             grids.append(Grid(page.number+1,top,bottom,edges,[]))
     if not grids:return []
-    words=page.get_text('words')
+    words=page.glyphs
     for grid in grids:
         columns=[[] for _ in grid.edges[1:]]
         for x,y,u,v,value,*_ in words:
